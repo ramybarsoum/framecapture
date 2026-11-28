@@ -78,3 +78,17 @@ test("software update feed and immutable archives are served only on the product
         fixtures.delete(archive);
     }
 });
+
+test("RBrain serves the product subpage without claiming sibling or homepage paths", async () => {
+    for (const path of ["/framecapture", "/framecapture/"]) {
+        const page = await request("https://rbrain.ai" + path);
+        assert.equal(page.status, 200);
+        const html = await page.text();
+        assert.match(html, /Meet <mark>FrameCapture<\/mark>/);
+        assert.match(html, /href="https:\/\/rbrain\.ai\/framecapture"/);
+        assert.match(html, /src="https:\/\/framecapture\.rbrain\.ai\/media\//);
+    }
+    for (const path of ["/", "/framecapture-other", "/framecapture/download", "/updates/appcast.xml"]) {
+        assert.equal((await request("https://rbrain.ai" + path)).status, 404);
+    }
+});

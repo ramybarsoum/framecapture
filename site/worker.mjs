@@ -1,4 +1,5 @@
 const productOrigin = "https://framecapture.rbrain.ai";
+const mainProductURL = "https://rbrain.ai/framecapture";
 const catalogOrigin = "https://apps.rbrain.ai/catalog";
 const source = "https://github.com/ramybarsoum/framecapture";
 const image = "FrameCapture-icon.png";
@@ -151,7 +152,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 }
 `;
 
-function document(title, description, body, catalog = false) {
+function document(title, description, body, catalog = false, productURL = productOrigin) {
     const icon = productOrigin + "/icon.png";
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -161,7 +162,7 @@ function document(title, description, body, catalog = false) {
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
 <style>${styles}</style></head>
 <body><header><nav class="wrap" aria-label="Main">
-<a class="brand" href="${catalog ? catalogOrigin : productOrigin}"><img src="${icon}" alt="">${catalog ? "RBrain Apps" : "FrameCapture"}</a>
+<a class="brand" href="${catalog ? catalogOrigin : productURL}"><img src="${icon}" alt="">${catalog ? "RBrain Apps" : "FrameCapture"}</a>
 <div class="navlinks">${catalog ? "" : '<a class="nav-pill" href="#setup">Setup</a>'}<a href="${catalog ? productOrigin : catalogOrigin}">${catalog ? "FrameCapture" : "App catalog"}</a><a href="https://rbrain.ai/">RBrain</a></div>
 </nav></header><main>${body}</main><footer><div class="wrap footer-content">
 <span>FrameCapture by <a href="https://rbrain.ai/">RBrain</a></span><a href="${source}/blob/main/LICENSE">MIT license</a>
@@ -176,7 +177,7 @@ function releaseActions(ready) {
 <p class="release-status">The source code on GitHub requires Xcode to build. The Mac installer is awaiting Apple notarization.</p>`;
 }
 
-function product(ready) {
+function product(ready, productURL) {
     return document("FrameCapture | Screenshots, text, and markup for Mac",
         "Capture screenshots, mark them up, and copy text from images on your Mac. Free and open source.",
         `<section class="hero">
@@ -192,8 +193,8 @@ function product(ready) {
 <figure class="stage" aria-label="Capture, markup and text results">
 <span class="demo-tip" aria-hidden="true">try the modes ↖</span>
 <div class="demo-art">
-<div class="demo-panel capture-demo"><img src="/media/design-review-capture.webp" width="1080" height="650" alt="Original image of a design review note"><span class="demo-caption">Select an area</span></div>
-<div class="demo-panel markup-demo"><img src="/media/design-review-markup.webp" width="1080" height="650" alt="FrameCapture export with Friday at 10:30 boxed and a Confirm this time label"><span class="demo-caption">Ready for review</span></div>
+<div class="demo-panel capture-demo"><img src="${productOrigin}/media/design-review-capture.webp" width="1080" height="650" alt="Original image of a design review note"><span class="demo-caption">Select an area</span></div>
+<div class="demo-panel markup-demo"><img src="${productOrigin}/media/design-review-markup.webp" width="1080" height="650" alt="FrameCapture export with Friday at 10:30 boxed and a Confirm this time label"><span class="demo-caption">Ready for review</span></div>
 <div class="demo-panel text-demo"><small class="eyebrow">Recognized text</small><p>Friday, 10:30 AM</p><span class="demo-caption">Copied to clipboard</span></div>
 </div></figure>
 <div class="hero-action"><p class="eyebrow">Free and open source</p>${releaseActions(ready)}</div>
@@ -216,7 +217,7 @@ function product(ready) {
 <div><dt>Type right on the image</dt><dd>Place and move labels, then adjust their font, size, color, or background. Edit or undo an annotation before you save.</dd></div>
 <div><dt>Save a copy and paste</dt><dd>Keep the original. Save Copy produces a new image and puts it on the clipboard when automatic copying is enabled.</dd></div></dl>
 </div><div class="wrap"><details class="app-glimpse"><summary>See the FrameCapture window</summary>
-<figure><img src="/media/framecapture-markup-window.webp" width="828" height="559" loading="lazy" alt="FrameCapture on macOS with its capture library, inline markup toolbar, and the design review sample open">
+<figure><img src="${productOrigin}/media/framecapture-markup-window.webp" width="828" height="559" loading="lazy" alt="FrameCapture on macOS with its capture library, inline markup toolbar, and the design review sample open">
 <figcaption>FrameCapture with the inline markup tools open on the sample shown above.</figcaption></figure>
 </details></div></section>
 <section class="story" id="text-capture"><div class="wrap story-grid">
@@ -239,7 +240,7 @@ function product(ready) {
 <details><summary>Why did the Mac screenshot tool open?</summary><p>macOS and FrameCapture use the same keys for full and area screenshots. Follow the shortcut steps above to give those keys to FrameCapture. Keep it running to use them.</p></details>
 <details><summary>Can I inspect or build the source?</summary><p>Yes. FrameCapture is MIT-licensed. The repository includes local build instructions and optional self-hosted sharing setup.</p></details>
 </div></div></section>
-<section class="closing"><div class="wrap"><h2>Ready for your next <em>screenshot.</em></h2>${releaseActions(ready)}</div></section>`);
+<section class="closing"><div class="wrap"><h2>Ready for your next <em>screenshot.</em></h2>${releaseActions(ready)}</div></section>`, false, productURL);
 }
 
 function catalog(ready) {
@@ -289,9 +290,10 @@ export default {
             return new Response(head ? null : object.body, { headers });
         }
         const isCatalog = ["/catalog", "/catalog/"].includes(pathname) && (hostname === "apps.rbrain.ai" || productHost);
-        if (!isCatalog && (!productHost || pathname !== "/")) return new Response("Not found", { status: 404 });
+        const isMainProduct = hostname === "rbrain.ai" && ["/framecapture", "/framecapture/"].includes(pathname);
+        if (!isCatalog && !isMainProduct && (!productHost || pathname !== "/")) return new Response("Not found", { status: 404 });
         const ready = Boolean(await env.DOWNLOADS.head(installer));
-        return new Response(head ? null : isCatalog ? catalog(ready) : product(ready), {
+        return new Response(head ? null : isCatalog ? catalog(ready) : product(ready, isMainProduct ? mainProductURL : productOrigin), {
             headers: {
                 "content-type": "text/html; charset=utf-8",
                 "cache-control": "public, max-age=60",
