@@ -290,3 +290,37 @@ import Testing
     #expect(CaptureShortcut.area.revealsScreenshot)
     #expect(!CaptureShortcut.text.revealsScreenshot)
 }
+
+@Test @MainActor func connectedCommentsFollowEditsAndUndoInOneStep() throws {
+    let session = MarkupSession()
+    let pixels = CGSize(width: 1000, height: 700)
+    let box = ImageMark(kind: .rectangle, start: CGPoint(x: 0.3, y: 0.3), end: CGPoint(x: 0.55, y: 0.6))
+    session.add(box)
+    session.connect(.text, to: box, side: .right, pixels: pixels)
+    #expect(session.finishedMarks == [box])
+    session.text = "Check this value"
+    let oldMark = try #require(session.finishedMarks.last)
+    let oldPath = try #require(MarkupRenderer.connectorPath(for: oldMark, size: pixels))
+    session.moveText(to: CGPoint(x: 0.7, y: 0.2))
+    session.finishText()
+    let newMark = try #require(session.marks.last)
+    #expect(newMark.connectorStart == oldMark.connectorStart)
+    let newPath = try #require(MarkupRenderer.connectorPath(for: newMark, size: pixels))
+    #expect(oldPath.boundingBoxOfPath != newPath.boundingBoxOfPath)
+    session.undo()
+    #expect(session.marks == [box])
+}
+
+@Test func connectedBoxesFitAndRenderArrowsFromAllFourEdges() throws {
+    let size = CGSize(width: 1000, height: 700)
+    let box = ImageMark(kind: .rectangle, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 1, y: 1))
+    for side in BoxSide.allCases {
+        let next = side.connectedMark(.rectangle, from: box)
+        #expect(next.connectorStart == side.midpoint(of: box.rect(in: CGSize(width: 1, height: 1))))
+        let bounds = next.rect(in: size)
+        #expect(CGRect(origin: .zero, size: size).contains(bounds))
+        let arrow = try #require(MarkupRenderer.connectorPath(for: next, size: size))
+        #expect(arrow.boundingBoxOfPath.width > 0)
+        #expect(arrow.boundingBoxOfPath.height > 0)
+    }
+}

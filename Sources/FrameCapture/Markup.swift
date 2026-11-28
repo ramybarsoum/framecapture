@@ -49,6 +49,7 @@ struct ImageMark: Equatable {
     var textColor = MarkupTextColor.white
     var textFont = MarkupTextFont.standard
     var textBackground = true
+    var connectorStart: CGPoint? = nil
 
     func points(in size: CGSize) -> (CGPoint, CGPoint) {
         (CGPoint(x: start.x * size.width, y: start.y * size.height),
@@ -63,7 +64,12 @@ struct ImageMark: Equatable {
                 path.addLine(to: b)
             }
         }
-        return Path(CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y)))
+        return Path(rect(in: size))
+    }
+
+    func rect(in size: CGSize) -> CGRect {
+        let (a, b) = points(in: size)
+        return CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
     }
 }
 
@@ -84,8 +90,49 @@ enum MarkupRenderer {
         return image
     }
 
+    private static let strokeColor = CGColor(red: 0.97, green: 0.32, blue: 0.12, alpha: 1)
+
+    static func connectorPath(for mark: ImageMark, size: CGSize) -> CGPath? {
+        guard let origin = mark.connectorStart else { return nil }
+        let start = CGPoint(x: origin.x * size.width, y: origin.y * size.height)
+        let bounds = mark.kind == .text ? textBounds(for: mark, size: size) : mark.rect(in: size)
+        let dx = bounds.midX - start.x
+        let dy = bounds.midY - start.y
+        let length = hypot(dx, dy)
+        guard length > 0, !bounds.contains(start) else { return nil }
+
+        let edge = min(bounds.width / 2 / abs(dx), bounds.height / 2 / abs(dy))
+        let tip = CGPoint(x: bounds.midX - dx * edge, y: bounds.midY - dy * edge)
+        let shaft = hypot(tip.x - start.x, tip.y - start.y)
+        guard shaft > 1 else { return nil }
+        let head = min(shaft * 0.5, max(9, size.width * 0.015))
+        let unit = CGPoint(x: dx / length, y: dy / length)
+        let base = CGPoint(x: tip.x - unit.x * head, y: tip.y - unit.y * head)
+        let halfWidth = head * 0.48
+        let path = CGMutablePath()
+        path.move(to: start)
+        path.addLine(to: tip)
+        path.move(to: CGPoint(x: base.x - unit.y * halfWidth, y: base.y + unit.x * halfWidth))
+        path.addLine(to: tip)
+        path.addLine(to: CGPoint(x: base.x + unit.y * halfWidth, y: base.y - unit.x * halfWidth))
+        return path
+    }
+
+    static func drawConnector(_ mark: ImageMark, in context: CGContext, size: CGSize) {
+        guard let path = connectorPath(for: mark, size: size) else { return }
+        context.saveGState()
+        context.setStrokeColor(strokeColor)
+        context.setLineWidth(max(2, size.width * 0.004))
+        context.setLineCap(.round)
+        context.setLineJoin(.round)
+        context.addPath(path)
+        context.strokePath()
+        context.restoreGState()
+    }
+
     static func draw(_ marks: [ImageMark], in context: CGContext, size: CGSize) {
         for mark in marks {
+            drawConnector(mark, in: context, size: size)
             context.saveGState()
             switch mark.kind {
             case .text:
@@ -108,7 +155,7 @@ enum MarkupRenderer {
                 context.addPath(mark.path(in: size).cgPath)
                 context.fillPath()
             case .line, .rectangle:
-                context.setStrokeColor(CGColor(red: 0.97, green: 0.32, blue: 0.12, alpha: 1))
+                context.setStrokeColor(strokeColor)
                 context.setLineWidth(max(2, size.width * 0.004))
                 context.setLineCap(.round)
                 context.addPath(mark.path(in: size).cgPath)
@@ -149,6 +196,42 @@ enum MarkupRenderer {
         let rect = CGRect(x: min(origin.x, size.width - width), y: min(origin.y, size.height - height),
                           width: width, height: height)
         return (line, rect, padding, ascent)
+    }
+}
+
+enum BoxSide: String, CaseIterable {
+    case top, right, bottom, left
+
+    func midpoint(of box: CGRect) -> CGPoint {
+        switch self {
+        case .top: CGPoint(x: box.midX, y: box.minY)
+        case .right: CGPoint(x: box.maxX, y: box.midY)
+        case .bottom: CGPoint(x: box.midX, y: box.maxY)
+        case .left: CGPoint(x: box.minX, y: box.midY)
+        }
+    }
+
+    func connectedMark(_ kind: MarkKind, from box: ImageMark) -> ImageMark {
+        let rect = box.rect(in: CGSize(width: 1, height: 1))
+        let anchor = midpoint(of: rect)
+        let width: CGFloat = kind == .text ? 0.18 : 0.14
+        let height: CGFloat = kind == .text ? 0.075 : 0.12
+        let gap: CGFloat = 0.06
+        var x = anchor.x - width / 2
+        var y = anchor.y - height / 2
+        switch self {
+        case .top:
+            y = anchor.y >= height + gap ? anchor.y - height - gap : anchor.y + gap
+        case .right:
+            x = anchor.x + width + gap <= 1 ? anchor.x + gap : anchor.x - width - gap
+        case .bottom:
+            y = anchor.y + height + gap <= 1 ? anchor.y + gap : anchor.y - height - gap
+        case .left:
+            x = anchor.x >= width + gap ? anchor.x - width - gap : anchor.x + gap
+        }
+        let start = CGPoint(x: min(1 - width, max(0, x)), y: min(1 - height, max(0, y)))
+        return ImageMark(kind: kind, start: start,
+                         end: CGPoint(x: start.x + width, y: start.y + height), connectorStart: anchor)
     }
 }
 
@@ -240,6 +323,17 @@ final class MarkupSession {
             ? TextDraft(mark: draft.mark, index: draft.index ?? marks.count, pixels: draft.pixels)
             : nil
         commit(updated)
+    }
+
+    func connect(_ kind: MarkKind, to box: ImageMark, side: BoxSide, pixels: CGSize) {
+        finishText()
+        let mark = side.connectedMark(kind, from: box)
+        if kind == .text {
+            self.kind = .text
+            draft = TextDraft(mark: mark, index: nil, pixels: pixels)
+        } else {
+            commit(marks + [mark])
+        }
     }
 
     func moveText(to point: CGPoint) {
@@ -432,29 +526,83 @@ struct MarkupCanvas: View {
     let session: MarkupSession
     let pixels: CGSize
     @State private var pending: ImageMark?
+    @State private var hoveredBox: ImageMark?
+    @State private var activeSide: BoxSide?
 
     var body: some View {
         GeometryReader { layout in
             let size = layout.size
-            if session.kind == .text {
-                artwork
-                    .gesture(SpatialTapGesture().onEnded { value in
-                        session.addOrSelectText(at: normalized(value.location, in: size), pixels: pixels)
-                    })
-                    .overlay(alignment: .topLeading) {
-                        if let draft = session.draft {
-                            OnImageTextField(session: session, imageSize: size, pixels: pixels, draft: draft)
-                        }
+            drawingSurface(in: size)
+                .overlay(alignment: .topLeading) {
+                    if pending == nil, let box = hoveredBox, session.marks.contains(box) {
+                        connectorHandles(for: box, in: size)
                     }
-            } else {
-                artwork.highPriorityGesture(DragGesture(minimumDistance: 2)
-                    .onChanged { value in pending = shape(value, in: size) }
-                    .onEnded { value in
-                        session.add(shape(value, in: size))
-                        pending = nil
-                    })
-            }
+                    if let draft = session.draft {
+                        OnImageTextField(session: session, imageSize: size, pixels: pixels, draft: draft)
+                    }
+                }
+                .onContinuousHover { phase in
+                    guard activeSide == nil else { return }
+                    switch phase {
+                    case .active(let point):
+                        hoveredBox = session.marks.last { mark in
+                            mark.kind == .rectangle && mark.rect(in: size).insetBy(dx: -24, dy: -24).contains(point)
+                        }
+                    case .ended:
+                        hoveredBox = nil
+                    }
+                }
         }
+    }
+
+    @ViewBuilder
+    private func drawingSurface(in size: CGSize) -> some View {
+        if session.kind == .text {
+            artwork.gesture(SpatialTapGesture().onEnded { value in
+                session.addOrSelectText(at: normalized(value.location, in: size), pixels: pixels)
+            })
+        } else {
+            artwork.highPriorityGesture(DragGesture(minimumDistance: 2)
+                .onChanged { value in pending = shape(value, in: size) }
+                .onEnded { value in
+                    session.add(shape(value, in: size))
+                    pending = nil
+                })
+        }
+    }
+
+    private func connectorHandles(for box: ImageMark, in size: CGSize) -> some View {
+        let rect = box.rect(in: size)
+        return ForEach(BoxSide.allCases, id: \.self) { side in
+            let anchor = side.midpoint(of: rect)
+            let shown = Binding(get: { activeSide == side }, set: { if !$0 { activeSide = nil } })
+            Button { activeSide = side } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 11, weight: .semibold))
+                    .frame(width: 22, height: 22)
+                    .foregroundStyle(.white)
+                    .background(CaptureTheme.accent, in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help("Add a connected comment or box")
+            .accessibilityLabel("Add connection from \(side.rawValue) side")
+            .popover(isPresented: shown) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Button("Text Comment", systemImage: "text.bubble") { connect(.text, box: box, side: side) }
+                    Button("Box", systemImage: "rectangle") { connect(.rectangle, box: box, side: side) }
+                }
+                .padding(10)
+            }
+            .position(x: min(max(11, anchor.x), max(11, size.width - 11)),
+                      y: min(max(11, anchor.y), max(11, size.height - 11)))
+        }
+    }
+
+    private func connect(_ kind: MarkKind, box: ImageMark, side: BoxSide) {
+        session.connect(kind, to: box, side: side, pixels: pixels)
+        activeSide = nil
+        hoveredBox = nil
     }
 
     private var artwork: some View {
@@ -465,6 +613,9 @@ struct MarkupCanvas: View {
                     context.withCGContext { graphics in
                         graphics.scaleBy(x: size.width / pixels.width, y: size.height / pixels.height)
                         MarkupRenderer.draw(session.visibleMarks + (pending.map { [$0] } ?? []), in: graphics, size: pixels)
+                        if let draft = session.draft {
+                            MarkupRenderer.drawConnector(draft.mark, in: graphics, size: pixels)
+                        }
                     }
                 }
                 .allowsHitTesting(false)
