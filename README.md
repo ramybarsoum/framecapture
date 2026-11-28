@@ -1,0 +1,51 @@
+# FrameCapture
+
+A local-first screenshot, text capture, and markup app for macOS 14 or later.
+
+- Capture a region, window, or display. Screenshots and recordings are saved on
+  your Mac under `~/Library/Application Support/FrameCapture/Captures`.
+- Copy screenshots and saved edits automatically, or extract text on-device.
+- Mark up images with lines, boxes, redactions, and movable text. Save Copy
+  preserves the source image.
+
+| Global shortcut | Action |
+| --- | --- |
+| Command-Shift-2 | Select a region and copy recognized text |
+| Command-Shift-3 | Full screenshot |
+| Command-Shift-4 | Custom screenshot |
+
+FrameCapture must be running to use the shortcuts. macOS assigns 3 and 4 to its
+own screenshot tools by default. To use FrameCapture's bindings, disable those
+two entries under System Settings → Keyboard → Keyboard Shortcuts → Screenshots.
+
+## Build locally
+
+Install Xcode and its command line tools, then run:
+
+```sh
+swift test
+./scripts/bundle.sh
+open .build/FrameCapture.app
+```
+
+The development bundle is signed ad hoc unless a local signing identity is
+provided. Follow macOS’s capture picker and permission prompts.
+
+## Optional self-hosted sharing
+
+The default build has no sharing server or database configured. Capture, OCR,
+markup, and clipboard features work without an account. To intentionally publish
+a capture using a self-hosted service, configure it in Settings → Sharing.
+
+The Worker under `cloud/` uses a private R2 bucket for media and Supabase for
+authentication and share metadata. Apply the migration under
+`cloud/supabase/migrations`, then set the Worker environment variables
+`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SERVICE_KEY`.
+Keep the service key in a Cloudflare Worker secret. Anyone with a valid share
+link can view a published capture until its owner revokes the link.
+
+The product pages are in `site/`. Run both Worker contract suites with
+`node --test site/worker.test.mjs cloud/worker.test.mjs`.
+
+FrameCapture is MIT-licensed. The bundled Inter and Plus Jakarta Sans fonts are
+provided under their respective SIL Open Font License files in `assets/fonts`.

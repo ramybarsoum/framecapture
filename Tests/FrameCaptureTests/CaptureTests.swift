@@ -1,0 +1,251 @@
+import AppKit
+import CoreGraphics
+import Foundation
+import Testing
+@testable import FrameCapture
+
+@Test func captureModeArguments() {
+    #expect(CaptureMode.area.arguments(cursor: true, microphone: true, systemAudio: true) == ["-i", "-s"])
+    #expect(CaptureMode.window.arguments(cursor: false, microphone: false, systemAudio: false) == ["-i", "-w"])
+    #expect(CaptureMode.display.arguments(cursor: true, microphone: false, systemAudio: false) == ["-m", "-C"])
+    #expect(CaptureMode.timed.arguments(cursor: false, microphone: false, systemAudio: false) == ["-m", "-T", "5"])
+    #expect(CaptureMode.recording.arguments(cursor: false, microphone: true, systemAudio: true) == ["-i", "-Jvideo", "-g", "-A"])
+}
+
+@Test func libraryOnlyShowsCompletedCaptures() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let library = CaptureLibrary(directory: directory)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    #expect(try library.contents().isEmpty)
+    let output = library.temporaryOutput(for: .recording)
+    try Data([1, 2, 3]).write(to: output)
+    #expect(try library.contents().isEmpty)
+    let saved = try library.save(output)
+    #expect(saved.isVideo)
+    #expect(try library.contents() == [saved])
+    #expect(try Data(contentsOf: saved.url) == Data([1, 2, 3]))
+}
+
+@Test func cloudClientRestrictsShareLinksToItsWorker() throws {
+    #expect(CloudClient.origin("http://share.example") == nil)
+    #expect(CloudClient.origin("https://share.example/?untrusted") == nil)
+    #expect(CloudClient.origin("https://user@share.example") == nil)
+    let client = try CloudClient(database: "https://db.example", publishableKey: "public", worker: "https://share.example")
+    let id = UUID().uuidString.lowercased()
+    #expect(client.owns(URL(string: "https://share.example/s/" + id)!))
+    #expect(!client.owns(URL(string: "https://other.example/s/" + id)!))
+    #expect(!client.owns(URL(string: "https://share.example/s/" + id + "/media")!))
+}
+
+@Test func redactionExportsOpaquePixels() throws {
+    let context = try #require(CGContext(
+        data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 32,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    context.setFillColor(CGColor(gray: 1, alpha: 1))
+    context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+    let original = try #require(context.makeImage())
+    let redaction = ImageMark(kind: .redact, start: .zero, end: CGPoint(x: 0.5, y: 0.5))
+    let output = try MarkupRenderer.render(original, marks: [redaction])
+    let data = try #require(output.dataProvider?.data) as Data
+    #expect(Array(data[0..<4]) == [0, 0, 0, 255])
+    #expect(Array(data[16..<20]) == [255, 255, 255, 255])
+    #expect(Array(data[(output.bytesPerRow * 7)..<(output.bytesPerRow * 7 + 4)]) == [255, 255, 255, 255])
+}
+
+@Test func capturePixelBoundsRespectDisplayScale() {
+    #expect(StillCapture.pixelSize(for: CGSize(width: 1440, height: 900), scale: 2) == CGSize(width: 2880, height: 1800))
+    #expect(StillCapture.pixelSize(for: CGSize(width: 321, height: 101), scale: 1) == CGSize(width: 321, height: 101))
+}
+
+@Test func scopedCaptureFinishesWithOneFrame() async throws {
+    let context = try #require(CGContext(
+        data: nil, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    let fixture = try #require(context.makeImage())
+    let receiver = FirstCaptureFrame()
+    receiver.accept(fixture)
+    receiver.finish(throwing: CaptureFailure.noFrame)
+    let image = try await receiver.value()
+    #expect(image.width == 2)
+    let timedOut = FirstCaptureFrame()
+    timedOut.finish(throwing: CaptureFailure.noFrame)
+    await #expect(throws: CaptureFailure.noFrame) { try await timedOut.value() }
+}
+
+@Test func originalImageZoomUsesBackingPixels() {
+    let image = ImageZoom(pixels: CGSize(width: 3840, height: 2160), backingScale: 2)
+    #expect(image.size(at: 1) == CGSize(width: 1920, height: 1080))
+    #expect(image.size(at: 2) == CGSize(width: 3840, height: 2160))
+    #expect(image.fittedScale(in: CGSize(width: 960, height: 540)) == 0.5)
+    #expect(image.fittedScale(in: CGSize(width: 2560, height: 1440)) == 1)
+}
+
+@Test func markupTextRendersGlyphsAtOriginalSize() throws {
+    let context = try #require(CGContext(
+        data: nil, width: 640, height: 320, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    context.setFillColor(CGColor(gray: 0.5, alpha: 1))
+    context.fill(CGRect(x: 0, y: 0, width: 640, height: 320))
+    let input = try #require(context.makeImage())
+    let point = CGPoint(x: 0.25, y: 0.25)
+    let mark = ImageMark(kind: .text, start: point, end: point, text: "FrameCapture")
+    let output = try MarkupRenderer.render(input, marks: [mark])
+    #expect(output.width == 640)
+    #expect(output.height == 320)
+
+    let data = try #require(output.dataProvider?.data) as Data
+    let purple = [UInt8(64), 51, 130, 255]
+    let white = [UInt8(255), 255, 255, 255]
+    var colors: Set<[UInt8]> = []
+    for y in 80..<111 {
+        for x in 160..<300 {
+            let offset = y * output.bytesPerRow + x * 4
+            colors.insert(Array(data[offset..<offset + 4]))
+        }
+    }
+    #expect(colors.contains(purple))
+    #expect(colors.contains(white))
+}
+
+@MainActor @Test func textMarkupUndoRevertsMovesEditsAndInsertion() throws {
+    let session = MarkupSession()
+    let pixels = CGSize(width: 1024, height: 512)
+    let point = CGPoint(x: 0.2, y: 0.3)
+    session.addOrSelectText(at: point, pixels: pixels)
+    session.text = "First label"
+    session.finishText()
+    #expect(session.marks.map(\.text) == ["First label"])
+
+    session.addOrSelectText(at: point, pixels: pixels)
+    session.text = "Edited label"
+    session.finishText(keepSelected: true)
+    let destination = CGPoint(x: 0.55, y: 0.6)
+    session.moveText(to: destination)
+    session.finishText(keepSelected: true)
+    #expect(try #require(session.marks.first).start == destination)
+
+    session.undo()
+    #expect(try #require(session.marks.first).start == point)
+    #expect(try #require(session.marks.first).text == "Edited label")
+    session.undo()
+    #expect(try #require(session.marks.first).text == "First label")
+    session.undo()
+    #expect(session.marks.isEmpty)
+}
+
+@MainActor @Test func markupTextSizeAndColorReachExport() throws {
+    let session = MarkupSession()
+    let pixels = CGSize(width: 640, height: 320)
+    let point = CGPoint(x: 0.25, y: 0.25)
+    session.addOrSelectText(at: point, pixels: pixels)
+    session.text = "Resize me"
+    session.finishText(keepSelected: true)
+    let original = try #require(session.marks.first)
+    session.textSize = 40
+    let red = MarkupTextColor(red: 1, green: 0, blue: 0)
+    session.textColor = red.color
+    session.finishText()
+    let styled = try #require(session.marks.first)
+    #expect(styled.textSize == 40)
+    #expect(styled.textColor == red)
+    #expect(MarkupRenderer.textBounds(for: styled, size: pixels).height >
+            MarkupRenderer.textBounds(for: original, size: pixels).height)
+
+    let context = try #require(CGContext(
+        data: nil, width: 640, height: 320, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    let source = try #require(context.makeImage())
+    let output = try MarkupRenderer.render(source, marks: [styled])
+    let bytes = try #require(output.dataProvider?.data) as Data
+    var redPixelCount = 0
+    for y in 80..<140 {
+        for x in 165..<450 {
+            let offset = y * output.bytesPerRow + x * 4
+            if bytes[offset] == 255 && bytes[offset + 1] == 0 && bytes[offset + 2] == 0 && bytes[offset + 3] == 255 {
+                redPixelCount += 1
+            }
+        }
+    }
+    #expect(redPixelCount > 100)
+    session.undo()
+    #expect(session.marks == [original])
+}
+
+@MainActor @Test func markupFontAndTransparentBackgroundReachExport() throws {
+    let session = MarkupSession()
+    let pixels = CGSize(width: 640, height: 320)
+    let point = CGPoint(x: 0.25, y: 0.25)
+    session.addOrSelectText(at: point, pixels: pixels)
+    session.text = "Wide text"
+    session.textSize = 40
+    session.finishText(keepSelected: true)
+    let original = try #require(session.marks.first)
+    session.textFont = MarkupTextFont(name: "Menlo", postScriptName: "Menlo-Regular")
+    session.textBackground = false
+    session.finishText()
+
+    let changed = try #require(session.marks.first)
+    #expect(changed.textFont.postScriptName == "Menlo-Regular")
+    #expect(!changed.textBackground)
+    var sameStyleDefaultFont = changed
+    sameStyleDefaultFont.textFont = .standard
+    #expect(MarkupRenderer.textBounds(for: changed, size: pixels).width !=
+            MarkupRenderer.textBounds(for: sameStyleDefaultFont, size: pixels).width)
+
+    let context = try #require(CGContext(
+        data: nil, width: 640, height: 320, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    let originalImage = try #require(context.makeImage())
+    let output = try MarkupRenderer.render(originalImage, marks: [changed])
+    let bytes = try #require(output.dataProvider?.data) as Data
+    var opaquePixels = 0
+    for i in stride(from: 0, to: bytes.count, by: 4) where bytes[i + 3] == 255 {
+        #expect(bytes[i] == 255 && bytes[i + 1] == 255 && bytes[i + 2] == 255)
+        opaquePixels += 1
+    }
+    #expect(opaquePixels > 100)
+    let corner = 80 * output.bytesPerRow + 160 * 4
+    #expect(bytes[corner + 3] == 0)
+    session.undo()
+    #expect(session.marks == [original])
+}
+
+@Test func captureShortcutsMatchRequestedKeys() {
+    #expect(CaptureShortcut.allCases.map(\.label) == ["⌘⇧2", "⌘⇧3", "⌘⇧4"])
+    #expect(CaptureShortcut.allCases.map(\.mode) == [.text, .display, .area])
+    #expect(Set(CaptureShortcut.allCases.map(\.keyCode)).count == 3)
+}
+
+@MainActor @Test func clipboardPreservesOriginalPNGAndRecognizedText() async throws {
+    let context = try #require(CGContext(
+        data: nil, width: 640, height: 320, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    let base = try #require(context.makeImage())
+    let anchor = CGPoint(x: 0.15, y: 0.4)
+    let mark = ImageMark(kind: .text, start: anchor, end: anchor, text: "FRAMECAPTURE OCR", textSize: 42)
+    let image = try MarkupRenderer.render(base, marks: [mark])
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".png")
+    defer { try? FileManager.default.removeItem(at: file) }
+    try CaptureLibrary.writePNG(image, to: file)
+    let clipboard = NSPasteboard.withUniqueName()
+    defer { clipboard.releaseGlobally() }
+    try CaptureClipboard.copyImage(at: file, to: clipboard)
+    #expect(clipboard.data(forType: .png) == (try Data(contentsOf: file)))
+    #expect(clipboard.data(forType: .tiff) != nil)
+    let text = try await ScreenCapture.recognizeText(in: image)
+    #expect(text.contains("FRAMECAPTURE OCR"))
+    try CaptureClipboard.copyText(text, to: clipboard)
+    #expect(clipboard.string(forType: .string) == text)
+    #expect(clipboard.data(forType: .png) == nil)
+}

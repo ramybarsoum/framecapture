@@ -1,0 +1,8 @@
+{
+  "name": "framecapture-share",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-27",
+  "r2_buckets": [
+    { "binding": "CAPTURES", "bucket_name": "framecapture-captures" }
+  ]
+}
