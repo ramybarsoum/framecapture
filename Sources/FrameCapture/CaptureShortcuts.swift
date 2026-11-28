@@ -7,6 +7,11 @@ enum CaptureShortcut: UInt32, CaseIterable, Identifiable, Sendable {
 
     var id: UInt32 { rawValue }
     var label: String { "⌘⇧" + String(rawValue) }
+    var spokenLabel: String { "Command Shift " + String(rawValue) }
+
+    static func forMode(_ mode: CaptureMode) -> Self? {
+        allCases.first { $0.mode == mode }
+    }
 
     var mode: CaptureMode {
         switch self {

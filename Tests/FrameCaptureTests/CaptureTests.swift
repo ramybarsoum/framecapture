@@ -324,3 +324,12 @@ import Testing
         #expect(arrow.boundingBoxOfPath.height > 0)
     }
 }
+
+@Test func sidebarHintsMatchTheRegisteredCaptureShortcuts() {
+    #expect(CaptureShortcut.forMode(.text)?.label == "⌘⇧2")
+    #expect(CaptureShortcut.forMode(.display)?.label == "⌘⇧3")
+    #expect(CaptureShortcut.forMode(.area)?.label == "⌘⇧4")
+    #expect(CaptureShortcut.forMode(.window) == nil)
+    #expect(CaptureShortcut.forMode(.timed) == nil)
+    #expect(CaptureShortcut.forMode(.recording) == nil)
+}

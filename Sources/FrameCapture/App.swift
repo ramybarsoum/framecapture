@@ -357,7 +357,20 @@ private struct LibraryView: View {
                                     .accessibilityHidden(true)
                                 Text(mode.rawValue)
                                     .foregroundStyle(CaptureTheme.ink)
+                                    .lineLimit(1)
+                                Spacer(minLength: 6)
+                                if let shortcut = CaptureShortcut.forMode(mode) {
+                                    Text(shortcut.label)
+                                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                        .foregroundStyle(.secondary)
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 2)
+                                        .background(CaptureTheme.surface, in: RoundedRectangle(cornerRadius: 4))
+                                        .fixedSize()
+                                        .accessibilityLabel(shortcut.spokenLabel)
+                                }
                             }
+                            .accessibilityElement(children: .combine)
                             .padding(.horizontal, 10)
                             .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
                             .contentShape(Rectangle())
