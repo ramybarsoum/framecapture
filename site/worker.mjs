@@ -1,6 +1,7 @@
 const productOrigin = "https://framecapture.rbrain.ai";
 const mainProductURL = "https://rbrain.ai/framecapture";
 const catalogOrigin = "https://apps.rbrain.ai/catalog";
+const rbrainIcon = "https://rbrain.ai/favicon.svg";
 const source = "https://github.com/ramybarsoum/framecapture";
 const image = "FrameCapture-icon.png";
 const installer = "FrameCapture.dmg";
@@ -61,7 +62,7 @@ kbd{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 .footer-content{display:flex;gap:13px;justify-content:space-between;flex-wrap:wrap;padding-block:23px 33px}
 .catalog-intro{padding-block:clamp(50px,9vw,110px) 40px}
-.catalog-grid{max-width:560px;padding-bottom:72px}
+.catalog-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;padding-bottom:72px}
 .card-heading{gap:12px;margin-bottom:10px}.card-heading h2{margin:0}.card-heading img{width:54px;height:54px}
 @media(max-width:780px){
     .wrap{width:calc(100% - 36px)}
@@ -153,11 +154,11 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 `;
 
 function document(title, description, body, catalog = false, productURL = productOrigin) {
-    const icon = productOrigin + "/icon.png";
+    const icon = catalog ? rbrainIcon : productOrigin + "/icon.png";
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="description" content="${description}">
-<link rel="icon" href="${icon}" type="image/png">
+<link rel="icon" href="${icon}" type="${catalog ? "image/svg+xml" : "image/png"}">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@1&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
 <style>${styles}</style></head>
@@ -165,7 +166,7 @@ function document(title, description, body, catalog = false, productURL = produc
 <a class="brand" href="${catalog ? catalogOrigin : productURL}"><img src="${icon}" alt="">${catalog ? "RBrain Apps" : "FrameCapture"}</a>
 <div class="navlinks">${catalog ? "" : '<a class="nav-pill" href="#setup">Setup</a>'}<a href="${catalog ? productOrigin : catalogOrigin}">${catalog ? "FrameCapture" : "App catalog"}</a><a href="https://rbrain.ai/">RBrain</a></div>
 </nav></header><main>${body}</main><footer><div class="wrap footer-content">
-<span>FrameCapture by <a href="https://rbrain.ai/">RBrain</a></span><a href="${source}/blob/main/LICENSE">MIT license</a>
+${catalog ? '<a href="https://rbrain.ai/">RBrain</a>' : `<span>FrameCapture by <a href="https://rbrain.ai/">RBrain</a></span><a href="${source}/blob/main/LICENSE">MIT license</a>`}
 </div></footer></body></html>`;
 }
 
@@ -247,9 +248,14 @@ function catalog(ready) {
     return document("RBrain Apps | Mac apps and source code", "Mac apps and source code from RBrain.",
         `<div class="wrap"><section class="catalog-intro"><h1>RBrain <em>Apps.</em></h1>
 <p class="lede">Download our apps and explore their source code.</p></section>
-<section class="catalog-grid" aria-label="Published apps"><article class="card">
+<section class="catalog-grid" aria-label="RBrain apps"><article class="card">
 <div class="card-heading"><img src="${productOrigin}/icon.png" alt=""><h2><a href="${productOrigin}">FrameCapture</a></h2></div>
-<p>Screenshots, on-device text capture, and markup for Mac.</p>${releaseActions(ready)}</article></section></div>`, true);
+<p>Screenshots, on-device text capture, and markup for Mac.</p>${releaseActions(ready)}</article>
+<article class="card">
+<div class="card-heading"><h2>Bug-app</h2></div>
+<p>A bug report button for web apps. Capture a screenshot, file an issue in Linear, and follow the report in Slack.</p>
+<div class="actions"><span class="status">Release pending</span></div>
+</article></section></div>`, true);
 }
 
 export default {
@@ -297,7 +303,7 @@ export default {
             headers: {
                 "content-type": "text/html; charset=utf-8",
                 "cache-control": "public, max-age=60",
-                "content-security-policy": "default-src 'none'; img-src 'self' https://framecapture.rbrain.ai; style-src 'unsafe-inline' https://api.fontshare.com https://fonts.googleapis.com; font-src https://cdn.fontshare.com https://fonts.gstatic.com; frame-ancestors 'none'",
+                "content-security-policy": "default-src 'none'; img-src 'self' https://framecapture.rbrain.ai https://rbrain.ai; style-src 'unsafe-inline' https://api.fontshare.com https://fonts.googleapis.com; font-src https://cdn.fontshare.com https://fonts.gstatic.com; frame-ancestors 'none'",
                 "x-content-type-options": "nosniff"
             }
         });
