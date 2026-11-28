@@ -565,7 +565,9 @@ struct MarkupCanvas: View {
             artwork.highPriorityGesture(DragGesture(minimumDistance: 2)
                 .onChanged { value in pending = shape(value, in: size) }
                 .onEnded { value in
-                    session.add(shape(value, in: size))
+                    let mark = shape(value, in: size)
+                    session.add(mark)
+                    if mark.kind == .rectangle { hoveredBox = mark }
                     pending = nil
                 })
         }
