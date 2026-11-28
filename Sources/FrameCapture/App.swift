@@ -35,6 +35,12 @@ final class CaptureAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard let openLibrary = model.openLibrary else { return true }
+        openLibrary()
+        return false
+    }
+
     func applicationDidBecomeActive(_ notification: Notification) {
         if !model.unavailableShortcuts.isEmpty {
             model.enableShortcuts()
@@ -407,15 +413,16 @@ private struct CaptureMenu: View {
     let model: CaptureModel
 
     var body: some View {
+        Button("Open FrameCapture") {
+            openWindow(id: "library")
+            NSApp.activate()
+        }
+        Divider()
         ForEach(CaptureMode.allCases) { mode in
             Button(mode.rawValue, systemImage: mode.icon) { model.capture(mode) }
                 .disabled(model.activeMode != nil)
         }
         Divider()
-        Button("Open Library") {
-            openWindow(id: "library")
-            NSApp.activate()
-        }
         SettingsLink { Text("Settings") }
         Button("Quit FrameCapture") { NSApp.terminate(nil) }
     }
