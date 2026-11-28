@@ -39,3 +39,20 @@ test("a published installer is downloadable from both pages", async () => {
         fixtures.delete("FrameCapture.dmg");
     }
 });
+
+test("public demo assets are allowlisted to the product host and support HEAD", async () => {
+    const name = "framecapture-markup-window.webp";
+    fixtures.set(name, "demo");
+    try {
+        const asset = await request(product + "/media/" + name);
+        assert.equal(asset.headers.get("content-type"), "image/webp");
+        assert.equal(await asset.text(), "demo");
+        const head = await request(product + "/media/" + name, "HEAD");
+        assert.equal(head.headers.get("content-length"), "4");
+        assert.equal(await head.text(), "");
+        assert.equal((await request("https://apps.rbrain.ai/media/" + name)).status, 404);
+        assert.equal((await request(product + "/media/private.webp")).status, 404);
+    } finally {
+        fixtures.delete(name);
+    }
+});

@@ -3,6 +3,11 @@ const catalogOrigin = "https://apps.rbrain.ai/catalog";
 const source = "https://github.com/ramybarsoum/framecapture";
 const image = "FrameCapture-icon.png";
 const installer = "FrameCapture.dmg";
+const demoImages = {
+    "/media/design-review-capture.webp": "design-review-capture.webp",
+    "/media/design-review-markup.webp": "design-review-markup.webp",
+    "/media/framecapture-markup-window.webp": "framecapture-markup-window.webp"
+};
 
 const styles = `
 :root{
@@ -20,7 +25,7 @@ a{color:inherit}a:focus-visible{outline:2px solid var(--disc);outline-offset:4px
 h1,h2,h3,p,figure{margin:0}em{font-family:var(--serif);font-weight:400}
 .wrap{width:min(1120px,calc(100% - 64px));margin-inline:auto}
 header{border-bottom:1px solid var(--line)}
-nav,.brand,.navlinks,.actions,.release-meta,.shortcut,.window-bar,.card-heading{
+nav,.brand,.navlinks,.actions,.release-meta,.shortcut,.card-heading{
     display:flex;align-items:center
 }
 nav{min-height:70px;justify-content:space-between;gap:12px}
@@ -67,7 +72,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
     h1{font-size:clamp(52px,15vw,68px)}
 }
 .hero{width:min(1370px,calc(100% - 68px));padding:24px 0 32px;margin-inline:auto}
-.hero h1{text-align:center;text-transform:uppercase;font-size:clamp(37px,7.4vw,106px);font-weight:900;letter-spacing:-.065em;line-height:1.02;margin:0}
+.hero h1{font-family:var(--sans);text-align:center;text-transform:uppercase;font-size:clamp(37px,7.4vw,106px);font-weight:900;letter-spacing:-.045em;line-height:.84;margin:0}
 .hero mark{color:inherit;background:linear-gradient(transparent 56%,var(--sun) 56%,var(--sun) 91%,transparent 91%)}
 .demo{padding:0;margin:12px 0 0;border:0;min-inline-size:0;position:relative;text-align:center}
 .demo>legend{padding:0;font:500 11px/1.4 var(--mono);letter-spacing:.075em;text-transform:uppercase;color:var(--mute)}
@@ -85,25 +90,21 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 .stage::before{content:"";position:absolute;z-index:-1;width:92%;aspect-ratio:1;border-radius:50%;background:var(--disc);transform:scale(.96);transition:background .35s,transform .55s cubic-bezier(.2,.8,.2,1)}
 #demo-markup:checked~.hero-layout .stage::before{background:var(--sun);transform:scale(1)}
 #demo-text:checked~.hero-layout .stage::before{background:color-mix(in srgb,var(--sun) 58%,var(--disc));transform:scale(.91)}
-.mock-window{width:100%;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--field);box-shadow:0 22px 52px #17144344;transform:rotate(-5deg);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
-#demo-markup:checked~.hero-layout .mock-window{transform:rotate(3deg)}
-#demo-text:checked~.hero-layout .mock-window{transform:rotate(-1deg) scale(.97)}
-.window-bar{height:40px;justify-content:space-between;padding-inline:13px;border-bottom:1px solid var(--line);font-size:11px;font-weight:700}
-.lights{display:flex;gap:4px}.lights i{height:6px;width:6px;border-radius:50%;background:var(--sun)}
-.window-bar img{width:25px;height:25px}
-.demo-panel{display:none;position:relative;min-height:clamp(170px,21vw,288px);overflow:hidden;background:#efedff;color:#211e39;padding:22px;align-items:center;justify-items:center}
+.demo-art{width:100%;min-width:0;border-radius:16px;box-shadow:0 22px 52px #17144344;transform:rotate(-5deg);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#demo-markup:checked~.hero-layout .demo-art{transform:rotate(-2deg) scale(1.02)}
+#demo-text:checked~.hero-layout .demo-art{transform:rotate(1deg) scale(.97)}
+.demo-panel{display:none;position:relative;overflow:hidden;background:#efedff;color:#211e39;border-radius:16px}
 #demo-capture:checked~.hero-layout .capture-demo,#demo-markup:checked~.hero-layout .markup-demo,#demo-text:checked~.hero-layout .text-demo{display:grid;animation:reveal .38s ease-out both}
-@keyframes reveal{from{opacity:.35;translate:0 6px}to{opacity:1;translate:0 0}}
-.demo-paper{width:92%;background:#fff;padding:16px;color:#211e39;border:1px solid #b1addf;border-radius:9px}
-.demo-paper small{font:500 9px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase}
-.demo-paper strong{display:block;margin:5px 0 8px;font:italic clamp(25px,3.4vw,49px)/.94 var(--serif)}
-.paper-lines{display:block;height:25px;background:repeating-linear-gradient(to bottom,#dfdced 0 3px,transparent 3px 8px);width:70%}
-.selection-box{position:absolute;inset:20% 11%;border:1px dashed white;box-shadow:0 0 0 140px #18163154;pointer-events:none}
-.demo-caption{position:absolute;bottom:6px;right:8px;background:#211e39;color:white;border-radius:5px;padding:3px 7px;font:500 10px/1.35 var(--mono)}
-.markup-demo .demo-paper{outline:2px solid #6058d9;outline-offset:4px}
-.markup-demo .demo-caption{bottom:19px;right:20px}
-.redacted{height:8px;width:70%;background:#242139;display:block;border-radius:2px}
-.text-demo .demo-paper{background:#fdfdff;border:1px dashed #6058d9}
+@keyframes reveal{from{opacity:.4;translate:0 6px}to{opacity:1;translate:0 0}}
+.demo-panel img{width:100%;height:auto;display:block}
+.demo-caption{position:absolute;bottom:9px;right:9px;background:#211e39;color:white;border-radius:5px;padding:3px 7px;font:500 10px/1.35 var(--mono)}
+.text-demo{min-height:clamp(164px,24vw,320px);align-content:center;padding:22px}
+.text-demo p{font:italic clamp(28px,4.5vw,66px)/.94 var(--serif);margin:6px 0 9px}
+.app-glimpse{margin-top:28px}
+.app-glimpse summary{cursor:pointer;display:list-item;width:fit-content;border:1px solid var(--line);border-radius:99px;padding:9px 17px;background:var(--field);font-size:14px;font-weight:720}
+.app-glimpse figure{margin:18px 0 0;animation:reveal .4s ease-out both}
+.app-glimpse img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:15px;box-shadow:0 16px 46px #1512251c}
+.app-glimpse figcaption{font-size:13px;color:var(--mute);margin-top:10px}
 .demo-tip{position:absolute;right:1%;top:8%;font:italic clamp(16px,1.9vw,27px)/1 var(--serif);rotate:8deg;color:var(--ink);z-index:1;background:var(--page);padding:4px 8px;border-radius:12px}
 .mode-index{border-block:1px solid var(--line)}
 .mode-index .shortcuts{justify-items:center}
@@ -140,13 +141,13 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
     .hero-layout,.story-grid,.steps{grid-template-columns:1fr}
     .stage{grid-column:auto;min-height:236px;padding:30px 8%}
     .hero .hero-intro{grid-row:2}
-    .hero h1{font-size:clamp(34px,9.25vw,58px)}
+    .hero h1{font-size:clamp(29px,8.65vw,58px)}
     .hero .lede{margin-top:8px}
     .mode-index .shortcuts{justify-items:start}
     .demo-panel{min-height:155px}
 }
 @media(prefers-reduced-motion:reduce){
-    .stage::before,.mock-window,.demo-panel{transition:none!important;animation:none!important}
+    .stage::before,.demo-art,.demo-panel,.app-glimpse figure{transition:none!important;animation:none!important}
 }
 `;
 
@@ -182,19 +183,18 @@ function product(ready) {
 <h1>Meet <mark>FrameCapture</mark></h1>
 <fieldset class="demo">
 <legend class="visually-hidden">Try the FrameCapture demo</legend>
-<input type="radio" name="demo" id="demo-capture" checked><label for="demo-capture">Capture</label>
-<input type="radio" name="demo" id="demo-markup"><label for="demo-markup">Markup</label>
+<input type="radio" name="demo" id="demo-capture"><label for="demo-capture">Capture</label>
+<input type="radio" name="demo" id="demo-markup" checked><label for="demo-markup">Markup</label>
 <input type="radio" name="demo" id="demo-text"><label for="demo-text">Copy text</label>
 <div class="hero-layout">
 <div class="hero-intro"><strong>Everything on your screen, ready to use.</strong>
 <p class="lede">Grab an area, point out a detail, or copy a line you can’t select. FrameCapture is a free Mac app that keeps your captures on your device.</p></div>
-<figure class="stage" aria-label="Interactive FrameCapture illustration">
+<figure class="stage" aria-label="Capture, markup and text results">
 <span class="demo-tip" aria-hidden="true">try the modes ↖</span>
-<div class="mock-window">
-<div class="window-bar"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div><span>FrameCapture</span><img src="${productOrigin}/icon.png" alt=""></div>
-<div class="demo-panel capture-demo"><div class="demo-paper"><small>Design review</small><strong>Friday, 10:30</strong><span class="paper-lines"></span></div><div class="selection-box"></div><span class="demo-caption">Select an area</span></div>
-<div class="demo-panel markup-demo"><div class="demo-paper"><small>Design review</small><strong>Friday, 10:30</strong><span class="redacted" aria-label="Private information covered"></span></div><span class="demo-caption">Ready for review</span></div>
-<div class="demo-panel text-demo"><div class="demo-paper"><small>Recognized text</small><strong>Friday, 10:30</strong><span>Design review</span></div><span class="demo-caption">Copied to clipboard</span></div>
+<div class="demo-art">
+<div class="demo-panel capture-demo"><img src="/media/design-review-capture.webp" width="1080" height="650" alt="Original image of a design review note"><span class="demo-caption">Select an area</span></div>
+<div class="demo-panel markup-demo"><img src="/media/design-review-markup.webp" width="1080" height="650" alt="FrameCapture export with Friday at 10:30 boxed and a Confirm this time label"><span class="demo-caption">Ready for review</span></div>
+<div class="demo-panel text-demo"><small class="eyebrow">Recognized text</small><p>Friday, 10:30 AM</p><span class="demo-caption">Copied to clipboard</span></div>
 </div></figure>
 <div class="hero-action"><p class="eyebrow">Free and open source</p>${releaseActions(ready)}</div>
 </div></fieldset></section>
@@ -215,7 +215,10 @@ function product(ready) {
 <dl class="story-list"><div><dt>Guide someone’s eye</dt><dd>Draw a box or line around the part that needs attention. Use redaction to cover sensitive details in the exported copy.</dd></div>
 <div><dt>Type right on the image</dt><dd>Place and move labels, then adjust their font, size, color, or background. Edit or undo an annotation before you save.</dd></div>
 <div><dt>Save a copy and paste</dt><dd>Keep the original. Save Copy produces a new image and puts it on the clipboard when automatic copying is enabled.</dd></div></dl>
-</div></section>
+</div><div class="wrap"><details class="app-glimpse"><summary>See the FrameCapture window</summary>
+<figure><img src="/media/framecapture-markup-window.webp" width="828" height="559" loading="lazy" alt="FrameCapture on macOS with its capture library, inline markup toolbar, and the design review sample open">
+<figcaption>FrameCapture with the inline markup tools open on the sample shown above.</figcaption></figure>
+</details></div></section>
 <section class="story" id="text-capture"><div class="wrap story-grid">
 <div><p class="eyebrow">On-device text recognition</p><h2>See the words.<em>Use the words.</em></h2>
 <p>Copy a line from a screenshot, a scanned page, a slide, or a paused video. On-device recognition turns visible text into something you can edit and paste.</p></div>
@@ -254,18 +257,20 @@ export default {
         if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
         const head = request.method === "HEAD";
         const productHost = hostname === "framecapture.rbrain.ai" || hostname.endsWith(".workers.dev");
-        if (productHost && ["/icon.png", "/download"].includes(pathname)) {
-            const isIcon = pathname === "/icon.png";
-            const key = isIcon ? image : installer;
+        const asset = productHost && Object.hasOwn(demoImages, pathname) ? demoImages[pathname] : null;
+        const isInstaller = pathname === "/download";
+        const isIcon = pathname === "/icon.png";
+        if (productHost && (asset || isInstaller || isIcon)) {
+            const key = asset ?? (isIcon ? image : installer);
             const object = await (head ? env.DOWNLOADS.head(key) : env.DOWNLOADS.get(key));
-            if (!object) return new Response(head ? null : "Download is not available yet.", { status: 404 });
+            if (!object) return new Response(head ? null : "File is not available.", { status: 404 });
             const headers = {
-                "content-type": isIcon ? "image/png" : "application/x-apple-diskimage",
+                "content-type": asset ? "image/webp" : isIcon ? "image/png" : "application/x-apple-diskimage",
                 "content-length": String(object.size),
-                "cache-control": isIcon ? "public, max-age=3600" : "public, max-age=300",
+                "cache-control": isInstaller ? "public, max-age=300" : "public, max-age=3600",
                 "x-content-type-options": "nosniff"
             };
-            if (!isIcon) headers["content-disposition"] = 'attachment; filename="FrameCapture.dmg"';
+            if (isInstaller) headers["content-disposition"] = 'attachment; filename="FrameCapture.dmg"';
             return new Response(head ? null : object.body, { headers });
         }
         const isCatalog = ["/catalog", "/catalog/"].includes(pathname) && (hostname === "apps.rbrain.ai" || productHost);
