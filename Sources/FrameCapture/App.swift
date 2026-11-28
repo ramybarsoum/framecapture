@@ -64,10 +64,41 @@ struct FrameCaptureApp: App {
         Settings {
             TabView {
                 Form {
-                    Toggle("Copy screenshots and saved edits automatically", isOn: $model.autoCopyScreenshots)
-                    Toggle("Include cursor in display captures", isOn: $model.cursor)
-                    Toggle("Record microphone", isOn: $model.microphone)
-                    Toggle("Record system audio", isOn: $model.systemAudio)
+                    Section("Screenshots") {
+                        LabeledContent("Save copies to") {
+                            HStack {
+                                if let folder = model.captureFolder {
+                                    Text(folder.lastPathComponent)
+                                        .lineLimit(1)
+                                        .help(folder.path)
+                                } else {
+                                    Text("FrameCapture Library")
+                                        .foregroundStyle(.secondary)
+                                }
+                                Button("Choose Folder…") { model.chooseCaptureFolder() }
+                            }
+                        }
+                        if model.captureFolder != nil {
+                            Button("Use FrameCapture Library Only") { model.captureFolder = nil }
+                        }
+                        Toggle("Copy screenshots and saved edits automatically", isOn: $model.autoCopyScreenshots)
+                        Toggle("Include cursor in display captures", isOn: $model.cursor)
+                    }
+                    Section("Text Capture") {
+                        Picker("When text is captured", selection: $model.textDestination) {
+                            Text("Copy to Clipboard").tag(TextCaptureDestination.clipboard)
+                            Text("Save as Text File").tag(TextCaptureDestination.file)
+                        }
+                        if model.textDestination == .file {
+                            Text("Text files go to the selected folder or the FrameCapture Library folder.")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Section("Recording") {
+                        Toggle("Record microphone", isOn: $model.microphone)
+                        Toggle("Record system audio", isOn: $model.systemAudio)
+                    }
                 }
                 .formStyle(.grouped)
                 .tabItem { Label("Capture", systemImage: "viewfinder") }
@@ -93,6 +124,7 @@ struct FrameCaptureApp: App {
                     .tabItem { Label("Sharing", systemImage: "link") }
             }
             .padding(12)
+            .frame(minWidth: 490, minHeight: 440)
             .font(CaptureTheme.body)
             .tint(CaptureTheme.accent)
             .background(CaptureTheme.background)
@@ -106,6 +138,15 @@ final class CaptureModel {
     @ObservationIgnored @AppStorage("captureCursor") var cursor = false
     @ObservationIgnored @AppStorage("captureMicrophone") var microphone = false
     @ObservationIgnored @AppStorage("captureSystemAudio") var systemAudio = false
+
+    var captureFolder = UserDefaults.standard.url(forKey: "captureFolder") {
+        didSet { UserDefaults.standard.set(captureFolder, forKey: "captureFolder") }
+    }
+    var textDestination = TextCaptureDestination(
+        rawValue: UserDefaults.standard.string(forKey: "textCaptureDestination") ?? ""
+    ) ?? .clipboard {
+        didSet { UserDefaults.standard.set(textDestination.rawValue, forKey: "textCaptureDestination") }
+    }
 
     let cloud = CloudModel()
 
@@ -130,6 +171,17 @@ final class CaptureModel {
     var failure: String?
     private var showingPermissionNotice = false
     @ObservationIgnored private let textFeedback = TextCaptureFeedback()
+
+    func chooseCaptureFolder() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose Capture Folder"
+        panel.prompt = "Choose"
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.directoryURL = captureFolder
+        if panel.runModal() == .OK { captureFolder = panel.url }
+    }
 
     func refresh() {
         do { files = try library.contents() }
@@ -177,7 +229,9 @@ final class CaptureModel {
                     if NSApp.isActive, previousApp?.processIdentifier != ProcessInfo.processInfo.processIdentifier {
                         previousApp?.activate()
                     }
-                    textResult = try await copyRecognizedText(ScreenCapture.recognizeText(in: image))
+                    textResult = try await deliverRecognizedText(
+                        ScreenCapture.recognizeText(in: image), to: textDestination
+                    )
                     return
                 }
                 try FileManager.default.createDirectory(at: library.directory, withIntermediateDirectories: true)
@@ -199,8 +253,9 @@ final class CaptureModel {
                     selection = file.url
                     didSaveScreenshot = !file.isVideo
                     status = "Capture saved"
-                    if autoCopyScreenshots && !file.isVideo {
-                        copyImage(file, savedStatus: "Capture saved and copied")
+                    if !file.isVideo {
+                        if autoCopyScreenshots { copyImage(file, savedStatus: "Capture saved and copied") }
+                        saveScreenshotCopy(file)
                     }
                 } else {
                     status = "Capture canceled"
@@ -242,6 +297,16 @@ final class CaptureModel {
         status = "Markup saved as a new capture"
         if autoCopyScreenshots {
             copyImage(saved, savedStatus: "Markup saved and copied")
+        }
+        saveScreenshotCopy(saved)
+    }
+
+    private func saveScreenshotCopy(_ file: CaptureFile) {
+        guard let captureFolder else { return }
+        do {
+            try library.copyScreenshot(file, to: captureFolder)
+        } catch {
+            failure = "The screenshot is in your library. Its copy couldn’t be saved to \(captureFolder.lastPathComponent)."
         }
     }
 
@@ -288,20 +353,27 @@ final class CaptureModel {
     }
 
     @discardableResult
-    private func copyRecognizedText(_ text: String) throws -> TextCaptureResult {
+    private func deliverRecognizedText(_ text: String, to destination: TextCaptureDestination) throws -> TextCaptureResult {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             status = "No text found"
             return .failed
         }
-        try CaptureClipboard.copyText(text)
-        status = "Text copied"
-        return .copied
+        switch destination {
+        case .clipboard:
+            try CaptureClipboard.copyText(text)
+            status = "Text copied"
+            return .copied
+        case .file:
+            try library.saveText(text, to: captureFolder ?? library.directory)
+            status = "Text file saved"
+            return .saved
+        }
     }
 
     func extractText(_ file: CaptureFile) {
         Task {
             do {
-                try await copyRecognizedText(ScreenCapture.recognizeText(in: file.url))
+                try await deliverRecognizedText(ScreenCapture.recognizeText(in: file.url), to: .clipboard)
             } catch { failure = error.localizedDescription }
         }
     }

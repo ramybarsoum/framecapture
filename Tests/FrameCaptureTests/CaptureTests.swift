@@ -333,3 +333,28 @@ import Testing
     #expect(CaptureShortcut.forMode(.timed) == nil)
     #expect(CaptureShortcut.forMode(.recording) == nil)
 }
+
+@Test func captureDestinationsKeepTheLibraryAndSaveReadableText() throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let library = CaptureLibrary(directory: root.appendingPathComponent("Library"))
+    let folder = root.appendingPathComponent("Selected")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: library.directory, withIntermediateDirectories: true)
+    let temporary = library.temporaryOutput(for: .area)
+    let bytes = Data([1, 2, 3])
+    try bytes.write(to: temporary)
+    let capture = try library.save(temporary)
+    try library.copyScreenshot(capture, to: library.directory)
+    try library.copyScreenshot(capture, to: folder)
+    #expect(try Data(contentsOf: capture.url) == bytes)
+    #expect(try Data(contentsOf: folder.appendingPathComponent(capture.url.lastPathComponent)) == bytes)
+    #expect(throws: (any Error).self) { try library.copyScreenshot(capture, to: folder) }
+    try library.saveText("Design review ✓", to: folder)
+    let text = try #require(FileManager.default.contentsOfDirectory(
+        at: folder, includingPropertiesForKeys: nil
+    ).first { $0.pathExtension == "txt" })
+    #expect(try String(contentsOf: text, encoding: .utf8) == "Design review ✓")
+    try library.saveText("Local text", to: library.directory)
+    #expect(try library.contents() == [capture])
+}

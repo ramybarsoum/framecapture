@@ -2,11 +2,11 @@ import AppKit
 import SwiftUI
 
 enum TextCaptureResult {
-    case copied, failed, canceled
+    case copied, saved, failed, canceled
 
     var emoji: String {
         switch self {
-        case .copied: "👍"
+        case .copied, .saved: "👍"
         case .failed: "👎"
         case .canceled: "❌"
         }
@@ -15,6 +15,7 @@ enum TextCaptureResult {
     var accessibilityLabel: String {
         switch self {
         case .copied: "Text copied"
+        case .saved: "Text file saved"
         case .failed: "Text capture failed"
         case .canceled: "Text capture canceled"
         }

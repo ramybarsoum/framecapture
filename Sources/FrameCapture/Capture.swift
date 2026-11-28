@@ -44,6 +44,10 @@ struct CaptureFile: Identifiable, Hashable {
     var title: String { url.deletingPathExtension().lastPathComponent }
 }
 
+enum TextCaptureDestination: String {
+    case clipboard, file
+}
+
 struct CaptureLibrary {
     let directory: URL
 
@@ -72,11 +76,31 @@ struct CaptureLibrary {
     }
 
     func save(_ temporary: URL) throws -> CaptureFile {
-        let date = Date.now.ISO8601Format().replacingOccurrences(of: ":", with: "-")
-        let name = "\(date) \(UUID().uuidString.prefix(8)).\(temporary.pathExtension)"
-        let destination = directory.appendingPathComponent(name)
+        let destination = directory.appendingPathComponent(filename(extension: temporary.pathExtension))
         try FileManager.default.moveItem(at: temporary, to: destination)
         return CaptureFile(url: destination)
+    }
+
+    func copyScreenshot(_ file: CaptureFile, to folder: URL) throws {
+        let destination = folder.appendingPathComponent(file.url.lastPathComponent).resolvingSymlinksInPath()
+        guard destination != file.url else { return }
+        let temporary = folder.appendingPathComponent(".\(UUID().uuidString).png")
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        try FileManager.default.copyItem(at: file.url, to: temporary)
+        try FileManager.default.moveItem(at: temporary, to: destination)
+    }
+
+    func saveText(_ text: String, to folder: URL) throws {
+        if folder == directory {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        let destination = folder.appendingPathComponent(filename(extension: "txt"))
+        try text.write(to: destination, atomically: true, encoding: .utf8)
+    }
+
+    private func filename(extension fileExtension: String) -> String {
+        let date = Date.now.ISO8601Format().replacingOccurrences(of: ":", with: "-")
+        return "\(date) \(UUID().uuidString.prefix(8)).\(fileExtension)"
     }
 }
 
