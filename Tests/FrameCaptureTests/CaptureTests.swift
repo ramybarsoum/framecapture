@@ -284,3 +284,9 @@ import Testing
     #expect(TextCaptureResult.failed.emoji == "👎")
     #expect(TextCaptureResult.canceled.emoji == "❌")
 }
+
+@Test func screenshotShortcutsRevealTheLibraryAndTextCaptureDoesNot() {
+    #expect(CaptureShortcut.display.revealsScreenshot)
+    #expect(CaptureShortcut.area.revealsScreenshot)
+    #expect(!CaptureShortcut.text.revealsScreenshot)
+}

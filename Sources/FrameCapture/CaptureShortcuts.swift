@@ -16,6 +16,8 @@ enum CaptureShortcut: UInt32, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    var revealsScreenshot: Bool { self != .text }
+
     var title: String {
         switch self {
         case .text: "Text Capture"
@@ -36,11 +38,11 @@ enum CaptureShortcut: UInt32, CaseIterable, Identifiable, Sendable {
 @MainActor
 final class CaptureShortcuts {
     private static let logger = Logger(subsystem: "com.framecapture.desktop", category: "Shortcuts")
-    private let action: (CaptureMode) -> Void
+    private let action: (CaptureShortcut) -> Void
     private var handler: EventHandlerRef?
     private var registered: [CaptureShortcut: EventHotKeyRef] = [:]
 
-    init(action: @escaping (CaptureMode) -> Void) {
+    init(action: @escaping (CaptureShortcut) -> Void) {
         self.action = action
     }
 
@@ -60,7 +62,7 @@ final class CaptureShortcuts {
                 let owner = Unmanaged<CaptureShortcuts>.fromOpaque(context).takeUnretainedValue()
                 Task { @MainActor in
                     CaptureShortcuts.logger.info("Received shortcut \(shortcut.rawValue, privacy: .public)")
-                    owner.action(shortcut.mode)
+                    owner.action(shortcut)
                 }
                 return noErr
             }, 1, &event, Unmanaged.passUnretained(self).toOpaque(), &handler)

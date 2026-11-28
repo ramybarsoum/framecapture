@@ -28,6 +28,8 @@ final class CaptureAppDelegate: NSObject, NSApplicationDelegate {
         model.enableShortcuts()
     }
 
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
     func applicationDidBecomeActive(_ notification: Notification) {
         if !model.unavailableShortcuts.isEmpty {
             model.enableShortcuts()
@@ -107,7 +109,10 @@ final class CaptureModel {
 
     let cloud = CloudModel()
 
-    @ObservationIgnored private lazy var shortcuts = CaptureShortcuts { [weak self] mode in self?.capture(mode) }
+    @ObservationIgnored private lazy var shortcuts = CaptureShortcuts { [weak self] shortcut in
+        self?.capture(shortcut.mode, revealSavedScreenshot: shortcut.revealsScreenshot)
+    }
+    @ObservationIgnored var openLibrary: (() -> Void)?
     var unavailableShortcuts: [CaptureShortcut] = []
 
     func enableShortcuts() {
@@ -131,7 +136,7 @@ final class CaptureModel {
         catch { failure = error.localizedDescription }
     }
 
-    func capture(_ mode: CaptureMode) {
+    func capture(_ mode: CaptureMode, revealSavedScreenshot: Bool = false) {
         guard activeMode == nil, !showingPermissionNotice else { return }
         textFeedback.dismiss()
         guard !mode.needsScreenRecordingAccess || CGPreflightScreenCaptureAccess() else {
@@ -147,12 +152,16 @@ final class CaptureModel {
             let windows = NSApp.windows.filter { $0.isVisible && $0.canBecomeKey }
             windows.forEach { $0.orderOut(nil) }
             var textResult: TextCaptureResult?
+            var didSaveScreenshot = false
             defer {
                 try? FileManager.default.removeItem(at: output)
                 windows.forEach { $0.orderFront(nil) }
                 activeMode = nil
-                if mode.usesRegion, NSApp.isActive,
-                   previousApp?.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+                if didSaveScreenshot && revealSavedScreenshot {
+                    openLibrary?()
+                    NSApp.activate()
+                } else if mode.usesRegion, NSApp.isActive,
+                          previousApp?.processIdentifier != ProcessInfo.processInfo.processIdentifier {
                     previousApp?.activate()
                 }
                 if let textResult { textFeedback.show(textResult) }
@@ -164,6 +173,9 @@ final class CaptureModel {
                         status = "Capture canceled"
                         textResult = .canceled
                         return
+                    }
+                    if NSApp.isActive, previousApp?.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+                        previousApp?.activate()
                     }
                     textResult = try await copyRecognizedText(ScreenCapture.recognizeText(in: image))
                     return
@@ -185,6 +197,7 @@ final class CaptureModel {
                     let file = try library.save(output)
                     refresh()
                     selection = file.url
+                    didSaveScreenshot = !file.isVideo
                     status = "Capture saved"
                     if autoCopyScreenshots && !file.isVideo {
                         copyImage(file, savedStatus: "Capture saved and copied")
@@ -322,6 +335,7 @@ private struct CaptureMenu: View {
 }
 
 private struct LibraryView: View {
+    @Environment(\.openWindow) private var openWindow
     @Bindable var model: CaptureModel
 
     var body: some View {
@@ -383,6 +397,10 @@ private struct LibraryView: View {
                 ProgressView().controlSize(.small).accessibilityLabel("Capturing \(mode.rawValue)")
             }
             if !model.status.isEmpty { Text(model.status).foregroundStyle(.secondary) }
+        }
+        .onAppear {
+            let action = openWindow
+            model.openLibrary = { action(id: "library") }
         }
         .task { model.refresh() }
         .alert("FrameCapture", isPresented: Binding(
