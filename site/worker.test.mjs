@@ -9,12 +9,15 @@ const get = async key => fixtures.has(key) ? { size: fixtures.get(key).length, b
 const env = { DOWNLOADS: { get, head: get } };
 const request = (url, method = "GET") => worker.fetch(new Request(url, { method }), env);
 
-test("source link is available without an installer; existing gateway root is outside scope", async () => {
+test("pending installer is clear and source is labeled as a developer build", async () => {
     for (const url of [product, catalog]) {
         const page = await request(url);
         assert.equal(page.status, 200);
         const body = await page.text();
-        assert.match(body, /Download source/);
+        assert.match(body, /Mac installer pending/);
+        assert.match(body, /source code on GitHub requires Xcode/);
+        assert.match(body, /Build from source/);
+        assert.doesNotMatch(body, /Download source|archive\/refs/);
         assert.doesNotMatch(body, /Download for Mac/);
     }
     assert.equal((await request(product + "/download")).status, 404);

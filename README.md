@@ -18,9 +18,17 @@ FrameCapture must be running to use the shortcuts. macOS assigns 3 and 4 to its
 own screenshot tools by default. To use FrameCapture's bindings, disable those
 two entries under System Settings → Keyboard → Keyboard Shortcuts → Screenshots.
 
+## Install on a Mac
+
+The [FrameCapture site](https://framecapture.rbrain.ai/) shows the current
+installer status. When the Mac installer is available, open the downloaded
+`FrameCapture.dmg` and drag FrameCapture to Applications. A GitHub source ZIP
+contains code that requires the build steps below.
+
 ## Build locally
 
-Install Xcode and its command line tools, then run:
+Install Xcode and its command line tools. Open Terminal in your checkout or
+the extracted `framecapture-main` folder, then run:
 
 ```sh
 swift test
@@ -28,6 +36,7 @@ swift test
 open .build/FrameCapture.app
 ```
 
+To keep the local build, copy `.build/FrameCapture.app` into Applications.
 The development bundle is signed ad hoc unless a local signing identity is
 provided. Follow macOS’s capture picker and permission prompts.
 

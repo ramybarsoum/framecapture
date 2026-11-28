@@ -5,91 +5,144 @@ const image = "FrameCapture-icon.png";
 const installer = "FrameCapture.dmg";
 
 const styles = `
-:root{color-scheme:dark;--ink:#f6f3ff;--muted:#b9b1cb;--line:#352b44;--accent:#bdaaff;--bg:#141119;--tile:#1e1828}
+:root{
+    color-scheme:light;--page:#fcfcfc;--ink:#1c1c1c;--mute:#6f6e77;--line:#e9e8ea;
+    --field:#fff;--band:#f5f5f5;--disc:#7170ff;--sun:#c9c8ff;
+    --sans:Satoshi,Inter,system-ui,sans-serif;--serif:"Instrument Serif",Georgia,serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media(prefers-color-scheme:dark){
+    :root{color-scheme:dark;--page:#141414;--ink:#f5f5f5;--mute:#b4b4b4;--line:#ffffff1f;--field:#1c1c1c;--band:#181818;--sun:#4b4a99}
+}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-a{color:inherit} a:focus-visible{outline:2px solid #ede2ff;outline-offset:5px}
-.wrap{width:min(1112px,calc(100% - 56px));margin:auto}
-nav,.navlinks,.brand,.buttons,.shortcuts,.tile-head{display:flex;align-items:center;gap:16px}
-nav{justify-content:space-between;height:82px;border-bottom:1px solid var(--line)}
-.brand,.navlinks a{text-decoration:none}.brand{font-weight:700;gap:8px}.brand img{width:42px;height:42px}
-.navlinks{font-size:.88rem;color:var(--muted);gap:21px}.navlinks a:hover{color:var(--ink)}
-.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:45px;padding:104px 0 80px}
-h1,h2,h3,p{margin:0} h1{font-size:clamp(3.5rem,7.5vw,6.2rem);letter-spacing:-.087em;line-height:.94;font-weight:760}
-h1 span{color:var(--accent)} .hero p,.intro p{font-size:1.16rem;color:var(--muted);max-width:38ch;margin-top:27px}
-.buttons{margin-top:30px;flex-wrap:wrap;gap:10px}
-.button{display:inline-flex;align-items:center;min-height:46px;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:650;font-size:.92rem}
-.primary{background:#c5b1ff;color:#221533}.primary:hover{background:#dbceff}
-.secondary{border:1px solid var(--line)}.secondary:hover{border-color:var(--accent)}
-.note{display:block;margin-top:12px;color:var(--muted);font-size:.82rem}
-.workbench{padding:16px;border-radius:25px;background:#252033;border:1px solid #4d3b60;box-shadow:0 26px 70px #0d0919;transform:rotate(-2deg)}
-.titlebar{display:flex;align-items:center;gap:5px;padding:1px 5px 13px}
-.titlebar i{width:7px;height:7px;border-radius:50%;background:#8c799e}
-.titlebar span{margin:auto;font-size:.75rem;color:#c6b5d9}
-.canvas{display:grid;place-items:center;min-height:340px;border-radius:13px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 22% 92%,#b771bc 0%,transparent 46%),radial-gradient(ellipse at 75% 9%,#6541bc 0%,transparent 60%),linear-gradient(160deg,#171735,#4c2c83 72%,#382956)}
-.selection{position:relative;width:69%;height:59%;min-height:190px;border:1px dashed #ddd1ff;display:grid;place-items:center;background:#ece3ff11}
-.selection strong{font-size:clamp(1.5rem,4vw,3rem);letter-spacing:-.065em;line-height:1.03;max-width:6em;transform:rotate(2deg)}
-.selection em{position:absolute;top:-13px;left:12px;background:#efe5ff;color:#26183a;font-style:normal;font-size:.7rem;padding:3px 8px;border-radius:4px}
-.selection::after{content:"";position:absolute;right:-5px;bottom:-5px;width:9px;height:9px;background:#fff}
-.shortcut-strip{border-block:1px solid var(--line);padding:17px 0;display:flex;gap:22px;flex-wrap:wrap;color:var(--muted);font-size:.84rem}
-.shortcuts{gap:8px}kbd{font:600 .8rem/1.4 ui-monospace,monospace;border:1px solid #574567;background:#272030;color:#eee5ff;border-radius:5px;padding:4px 7px}
-.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:60px 0 74px}
-.tile{background:var(--tile);border:1px solid var(--line);padding:24px;border-radius:14px}
-.tile h2,.tile h3{font-size:1.2rem;line-height:1.25;letter-spacing:-.023em;margin-bottom:9px}
-.tile p,footer{color:var(--muted);font-size:.92rem}
-footer{border-top:1px solid var(--line);padding:23px 0 32px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
-footer a{color:var(--accent)}
-.intro{padding:78px 0 42px}.intro h1{font-size:clamp(3.2rem,7vw,5.6rem);max-width:10ch}
-.catalog-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-bottom:76px}
-.catalog-tile{max-width:540px}.tile-head{gap:11px}.tile-head img{width:68px;height:68px}.tile-head h2{margin:0}
-@media(max-width:790px){.hero{grid-template-columns:1fr;padding:70px 0 54px;gap:38px}.workbench{transform:none}.canvas{min-height:265px}.features{grid-template-columns:1fr}.wrap{width:calc(100% - 36px)}.navlinks{gap:12px}}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}a:focus-visible{outline:2px solid var(--disc);outline-offset:4px}
+h1,h2,h3,p,figure{margin:0}em{font-family:var(--serif);font-weight:400}
+.wrap{width:min(1120px,calc(100% - 64px));margin-inline:auto}
+header{border-bottom:1px solid var(--line)}
+nav,.brand,.navlinks,.actions,.release-meta,.shortcut,.window-bar,.card-heading{
+    display:flex;align-items:center
+}
+nav{min-height:70px;justify-content:space-between;gap:12px}
+.brand,.navlinks a{text-decoration:none}
+.brand{gap:9px;font-size:15px;font-weight:750;white-space:nowrap}
+.brand img{width:33px;height:33px}
+.navlinks{gap:clamp(10px,2.5vw,28px);font-size:13px;color:var(--mute)}
+.navlinks a:hover{color:var(--ink)}
+.hero{display:grid;grid-template-columns:1fr 1.08fr;align-items:center;gap:clamp(22px,5vw,74px);padding-block:clamp(56px,10vw,132px) clamp(55px,9vw,107px)}
+.eyebrow,.status,.caption{font:500 11px/1.4 var(--mono);letter-spacing:.075em;text-transform:uppercase}
+.eyebrow,.caption{color:var(--mute)}
+h1{font-size:clamp(57px,6.3vw,91px);letter-spacing:-.073em;line-height:.91;font-weight:780;margin-top:16px}
+h1 em{display:block;font-size:1.11em;letter-spacing:-.045em;line-height:.94}
+.lede{max-width:36ch;font-size:clamp(16px,1.5vw,19px);color:var(--mute);margin-top:23px}
+.actions{margin-top:26px;gap:10px;flex-wrap:wrap}
+.button,.status{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;padding:9px 17px;text-decoration:none;font-weight:700}
+.primary{background:var(--disc);color:#101035}
+.primary:hover{background:var(--sun);color:var(--ink)}
+.secondary{border:1px solid var(--line);background:var(--field)}
+.secondary:hover{border-color:var(--disc)}
+.status{background:var(--band);border:1px solid var(--line);gap:8px;color:var(--ink)}
+.status::before{content:"";width:7px;height:7px;background:var(--disc);border-radius:50%}
+.release-status{color:var(--mute);margin-top:11px;font-size:13px;max-width:38ch}
+.release-meta{color:var(--mute);font-size:13px;gap:10px;margin-top:12px;flex-wrap:wrap}
+.stage{position:relative;isolation:isolate;padding:clamp(22px,5vw,66px) clamp(14px,3vw,40px) 28px;overflow:hidden;border:1px solid var(--line);border-radius:29px;background:var(--band)}
+.stage::before{position:absolute;z-index:-1;content:"";width:76%;aspect-ratio:1;top:-22%;right:-12%;border-radius:50%;background:var(--sun)}
+.window{overflow:hidden;border:1px solid var(--line);border-radius:15px;background:var(--field);box-shadow:0 22px 60px #20184d24;transform:rotate(-3deg)}
+.window-bar{height:46px;justify-content:space-between;padding-inline:14px;border-bottom:1px solid var(--line)}
+.lights{display:flex;align-items:center;gap:5px}
+.lights i{height:7px;width:7px;border-radius:50%;background:var(--sun)}
+.window-title{font-size:11px;font-weight:700}
+.window-bar img{width:28px;height:28px}
+.canvas{min-height:clamp(148px,23vw,280px);display:grid;place-items:center;overflow:hidden;background:linear-gradient(151deg,#eae5ff,#c9c8ff 52%,#7170ff);color:#1c1c1c;padding:24px 15px}
+.selection{position:relative;width:min(83%,290px);padding:18px 11px;border:1px dashed #3d3890;background:#ffffff30;text-align:center}
+.selection strong{font:italic clamp(29px,4.2vw,63px)/.96 var(--serif);letter-spacing:-.035em}
+.selection::before,.selection::after{content:"";position:absolute;width:8px;height:8px;background:white;border:1px solid #3d3890}
+.selection::before{top:-4px;left:-4px}.selection::after{bottom:-4px;right:-4px}
+.window-bottom{display:flex;gap:6px;padding:12px 13px;flex-wrap:wrap}
+.window-bottom span{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--band)}
+.stage figcaption{position:relative;margin-top:21px;text-align:right}
+.shortcut-band{background:var(--band);border-block:1px solid var(--line)}
+.shortcuts{display:grid;grid-template-columns:repeat(3,1fr);padding-block:19px;gap:12px}
+.shortcut{gap:10px;font-size:14px}
+kbd{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:4px 7px;font:500 12px/1.4 var(--mono);white-space:nowrap}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;padding-block:clamp(42px,7vw,74px)}
+.card{background:var(--field);border:1px solid var(--line);padding:25px;border-radius:22px}
+.card h2{font-size:23px;letter-spacing:-.042em;line-height:1.12;margin-bottom:8px}
+.card p:not(.release-status){color:var(--mute);font-size:15px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
+.footer-content{display:flex;gap:13px;justify-content:space-between;flex-wrap:wrap;padding-block:23px 33px}
+.catalog-intro{padding-block:clamp(50px,9vw,110px) 40px}
+.catalog-grid{max-width:560px;padding-bottom:72px}
+.card-heading{gap:12px;margin-bottom:10px}.card-heading h2{margin:0}.card-heading img{width:54px;height:54px}
+@media(max-width:780px){
+    .wrap{width:calc(100% - 36px)}
+    .hero{grid-template-columns:1fr;gap:36px}
+    .stage{width:100%;max-width:560px;justify-self:center}
+    .features{grid-template-columns:1fr}
+}
+@media(max-width:465px){
+    nav{min-height:62px}.navlinks{gap:11px;font-size:12px}
+    .brand{font-size:13px;gap:4px}.brand img{width:27px;height:27px}
+    .shortcuts{grid-template-columns:1fr;gap:10px}
+    h1{font-size:clamp(52px,15vw,68px)}
+}
 `;
 
 function document(title, description, body, catalog = false) {
     const icon = productOrigin + "/icon.png";
-    const brand = catalog ? "RBrain Apps" : "FrameCapture";
-    const brandURL = catalog ? catalogOrigin : productOrigin;
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="description" content="${description}">
-<link rel="icon" href="${icon}" type="image/png"><style>${styles}</style></head>
-<body><div class="wrap"><nav aria-label="Main">
-<a class="brand" href="${brandURL}">${catalog ? "" : `<img src="${icon}" alt="">`}${brand}</a>
-<div class="navlinks"><a href="${catalogOrigin}">App catalog</a><a href="${source}">Source code</a></div>
-</nav><main>${body}</main><footer><span>FrameCapture · A Mac utility from Ramy Mikhail</span>
-<a href="${source}/blob/main/LICENSE">MIT license</a></footer></div></body></html>`;
+<link rel="icon" href="${icon}" type="image/png">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>${styles}</style></head>
+<body><header><nav class="wrap" aria-label="Main">
+<a class="brand" href="${catalog ? catalogOrigin : productOrigin}"><img src="${icon}" alt="">${catalog ? "RBrain Apps" : "FrameCapture"}</a>
+<div class="navlinks"><a href="${catalog ? productOrigin : catalogOrigin}">${catalog ? "FrameCapture" : "App catalog"}</a><a href="https://rbrain.ai/">RBrain</a></div>
+</nav></header><main>${body}</main><footer><div class="wrap footer-content">
+<span>FrameCapture by <a href="https://rbrain.ai/">RBrain</a></span><a href="${source}/blob/main/LICENSE">MIT license</a>
+</div></footer></body></html>`;
 }
 
-function downloadButton(ready) {
+function releaseActions(ready) {
     return ready
-        ? `<a class="button primary" href="${productOrigin}/download">Download for Mac ↓</a>`
-        : `<a class="button primary" href="${source}/archive/refs/heads/main.zip">Download source ↓</a>`;
+        ? `<div class="actions"><a class="button primary" href="${productOrigin}/download">Download for Mac ↓</a><a class="button secondary" href="${source}">Source on GitHub</a></div>
+<p class="release-meta">macOS 14 or later · Apple Silicon and Intel · Free</p>`
+        : `<div class="actions"><span class="status">Mac installer pending</span><a class="button secondary" href="${source}#build-locally">Build from source</a></div>
+<p class="release-status">The source code on GitHub requires Xcode to build. The Mac installer is awaiting Apple notarization.</p>`;
 }
 
 function product(ready) {
-    return document("FrameCapture — Screenshots, text, and markup for Mac",
-        "Capture pixels or text, mark up screenshots, and paste straight from the clipboard. Open source and local-first.",
-        `<section class="hero"><div><h1>Capture.<br><span>Make it clear.</span></h1>
-<p>Grab the screen, turn pixels into text, or mark up a shot and paste it straight into your next message.</p>
-<div class="buttons">${downloadButton(ready)}<a class="button secondary" href="${source}">View on GitHub</a></div>
-<small class="note">${ready ? "macOS 14 or later · Free and open source" : "Free and open source · Signed Mac installer pending"}</small></div>
-<div class="workbench" aria-hidden="true"><div class="titlebar"><i></i><i></i><i></i><span>FrameCapture</span></div>
-<div class="canvas"><div class="selection"><em>SCREENSHOT</em><strong>Good to share.</strong></div></div></div></section>
-<div class="shortcut-strip" aria-label="Capture shortcuts"><span class="shortcuts"><kbd>⌘⇧2</kbd> Copy text</span>
-<span class="shortcuts"><kbd>⌘⇧3</kbd> Full screenshot</span><span class="shortcuts"><kbd>⌘⇧4</kbd> Select an area</span></div>
-<section class="features" aria-label="Features"><article class="tile"><h2>Copy the words</h2><p>Select an area and paste the recognized text wherever you need it. OCR runs on your Mac.</p></article>
-<article class="tile"><h2>Show what matters</h2><p>Draw a box, add a label, or redact a detail. Saving your edit puts the new image on the clipboard.</p></article>
-<article class="tile"><h2>Keep it on your Mac</h2><p>Captures stay in your local library. No account is required. Sharing is optional and supports your own server.</p></article></section>`);
+    return document("FrameCapture | Screenshots, text, and markup for Mac",
+        "Capture the screen, copy text from images, and mark up screenshots on your Mac.",
+        `<section class="wrap hero"><div><p class="eyebrow">A Mac app from RBrain</p>
+<h1>Capture it.<em>Make it clear.</em></h1>
+<p class="lede">Take screenshots, copy words from images, and mark up what matters. It all runs on your Mac.</p>
+${releaseActions(ready)}</div>
+<figure class="stage" aria-label="Illustration of a selected area in FrameCapture">
+<div class="window" aria-hidden="true"><div class="window-bar"><div class="lights"><i></i><i></i><i></i></div><span class="window-title">FrameCapture</span><img src="${productOrigin}/icon.png" alt=""></div>
+<div class="canvas"><div class="selection"><strong>Right here.</strong></div></div>
+<div class="window-bottom"><span>Markup</span><span>Copy</span><span>Open Original</span></div></div>
+<figcaption class="caption">Area capture</figcaption></figure></section>
+<div class="shortcut-band"><div class="wrap shortcuts" aria-label="Capture shortcuts">
+<span class="shortcut"><kbd>⌘⇧2</kbd> Copy text</span>
+<span class="shortcut"><kbd>⌘⇧3</kbd> Full screenshot</span>
+<span class="shortcut"><kbd>⌘⇧4</kbd> Select an area</span></div></div>
+<section class="wrap features" aria-label="Features">
+<article class="card"><h2>Copy the words</h2><p>Select an area and paste the recognized text into any app. Text recognition runs on your Mac.</p></article>
+<article class="card"><h2>Show what matters</h2><p>Add a label, mark a detail, or redact it. Save your edit and paste the new image straight from the clipboard.</p></article>
+<article class="card"><h2>Keep it on your Mac</h2><p>Your captures stay in your local library. No account is required. You can connect your own server for sharing.</p></article>
+</section>`);
 }
 
 function catalog(ready) {
-    return document("RBrain Apps — Small apps for everyday work", "Find and download apps published by Ramy Mikhail.",
-        `<section class="intro"><h1>Small apps.<br><span>Everyday work.</span></h1><p>Downloads and source code for the apps I publish.</p></section>
-<section class="catalog-grid" aria-label="Published apps"><article class="tile catalog-tile">
-<div class="tile-head"><img src="${productOrigin}/icon.png" alt=""><h2>FrameCapture</h2></div>
-<p>Mac screenshots, on-device text capture, and in-place markup.</p>
-<div class="buttons">${downloadButton(ready)}<a class="button secondary" href="${productOrigin}">About FrameCapture</a></div>
-${ready ? "" : '<small class="note">Signed Mac installer pending.</small>'}</article></section>`, true);
+    return document("RBrain Apps | Mac apps and source code", "Mac apps and source code from RBrain.",
+        `<div class="wrap"><section class="catalog-intro"><h1>RBrain <em>Apps.</em></h1>
+<p class="lede">Download our apps and explore their source code.</p></section>
+<section class="catalog-grid" aria-label="Published apps"><article class="card">
+<div class="card-heading"><img src="${productOrigin}/icon.png" alt=""><h2><a href="${productOrigin}">FrameCapture</a></h2></div>
+<p>Screenshots, on-device text capture, and markup for Mac.</p>${releaseActions(ready)}</article></section></div>`, true);
 }
 
 export default {
@@ -119,7 +172,7 @@ export default {
             headers: {
                 "content-type": "text/html; charset=utf-8",
                 "cache-control": "public, max-age=60",
-                "content-security-policy": "default-src 'none'; img-src 'self' https://framecapture.rbrain.ai; style-src 'unsafe-inline'; frame-ancestors 'none'",
+                "content-security-policy": "default-src 'none'; img-src 'self' https://framecapture.rbrain.ai; style-src 'unsafe-inline' https://api.fontshare.com https://fonts.googleapis.com; font-src https://cdn.fontshare.com https://fonts.gstatic.com; frame-ancestors 'none'",
                 "x-content-type-options": "nosniff"
             }
         });
