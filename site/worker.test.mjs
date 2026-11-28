@@ -56,3 +56,25 @@ test("public demo assets are allowlisted to the product host and support HEAD", 
         fixtures.delete(name);
     }
 });
+
+test("software update feed and immutable archives are served only on the product host", async () => {
+    const feed = "updates/appcast.xml";
+    const archive = "updates/FrameCapture-0.1.7-20.dmg";
+    fixtures.set(feed, "<rss/>");
+    fixtures.set(archive, "signed release");
+    try {
+        const appcast = await request(product + "/" + feed);
+        assert.match(appcast.headers.get("content-type"), /application\/rss\+xml/);
+        assert.equal(appcast.headers.get("cache-control"), "no-cache");
+        assert.equal(await appcast.text(), "<rss/>");
+        const update = await request(product + "/" + archive);
+        assert.match(update.headers.get("cache-control"), /immutable/);
+        assert.equal(await update.text(), "signed release");
+        assert.equal(await (await request(product + "/" + archive, "HEAD")).text(), "");
+        assert.equal((await request("https://apps.rbrain.ai/" + archive)).status, 404);
+        assert.equal((await request(product + "/updates/other.dmg")).status, 404);
+    } finally {
+        fixtures.delete(feed);
+        fixtures.delete(archive);
+    }
+});

@@ -257,6 +257,21 @@ export default {
         if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
         const head = request.method === "HEAD";
         const productHost = hostname === "framecapture.rbrain.ai" || hostname.endsWith(".workers.dev");
+        const isAppcast = pathname === "/updates/appcast.xml";
+        const isUpdate = /^\/updates\/FrameCapture-\d+\.\d+\.\d+-\d+\.dmg$/.test(pathname);
+        if (productHost && (isAppcast || isUpdate)) {
+            const key = pathname.slice(1);
+            const object = await (head ? env.DOWNLOADS.head(key) : env.DOWNLOADS.get(key));
+            if (!object) return new Response(null, { status: 404 });
+            return new Response(head ? null : object.body, {
+                headers: {
+                    "content-type": isAppcast ? "application/rss+xml; charset=utf-8" : "application/x-apple-diskimage",
+                    "content-length": String(object.size),
+                    "cache-control": isAppcast ? "no-cache" : "public, max-age=31536000, immutable",
+                    "x-content-type-options": "nosniff"
+                }
+            });
+        }
         const asset = productHost && Object.hasOwn(demoImages, pathname) ? demoImages[pathname] : null;
         const isInstaller = pathname === "/download";
         const isIcon = pathname === "/icon.png";

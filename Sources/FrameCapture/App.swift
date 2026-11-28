@@ -1,5 +1,6 @@
 import AppKit
 import AVKit
+import Sparkle
 import SwiftUI
 
 @main
@@ -23,9 +24,13 @@ enum FrameCaptureEntry {
 @MainActor
 final class CaptureAppDelegate: NSObject, NSApplicationDelegate {
     let model = CaptureModel()
+    lazy var updates = SPUStandardUpdaterController(
+        startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil
+    )
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.enableShortcuts()
+        updates.startUpdater()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -49,6 +54,9 @@ struct FrameCaptureApp: App {
         }
         .defaultSize(width: 920, height: 620)
         .commands {
+            CommandGroup(after: .appInfo) {
+                CheckForUpdatesButton(controller: delegate.updates)
+            }
             CommandMenu("Capture") {
                 ForEach(CaptureShortcut.allCases) { shortcut in
                     Button(shortcut.title) { model.capture(shortcut.mode) }
@@ -120,6 +128,8 @@ struct FrameCaptureApp: App {
                 }
                 .formStyle(.grouped)
                 .tabItem { Label("Shortcuts", systemImage: "keyboard") }
+                UpdatesSettings(controller: delegate.updates)
+                    .tabItem { Label("Updates", systemImage: "arrow.down.circle") }
                 SharingSettings(model: model)
                     .tabItem { Label("Sharing", systemImage: "link") }
             }
@@ -200,8 +210,11 @@ final class CaptureModel {
         status = ""
         let output = library.temporaryOutput(for: mode)
         let previousApp = NSWorkspace.shared.frontmostApplication
+        let includesFrameCapture = mode.includesFrameCapture(
+            whenFrontmost: previousApp?.processIdentifier == ProcessInfo.processInfo.processIdentifier
+        )
         Task {
-            let windows = NSApp.windows.filter { $0.isVisible && $0.canBecomeKey }
+            let windows = includesFrameCapture ? [] : NSApp.windows.filter { $0.isVisible && $0.canBecomeKey }
             windows.forEach { $0.orderOut(nil) }
             var textResult: TextCaptureResult?
             var didSaveScreenshot = false
@@ -241,7 +254,9 @@ final class CaptureModel {
                     completed = try await ScreenCapture.run(
                         mode, cursor: cursor, microphone: microphone, systemAudio: systemAudio, output: output
                     )
-                } else if let image = try await StillCapture.capture(mode, cursor: cursor) {
+                } else if let image = try await StillCapture.capture(
+                    mode, cursor: cursor, includesFrameCapture: includesFrameCapture
+                ) {
                     try CaptureLibrary.writePNG(image, to: output)
                     completed = true
                 } else {
@@ -408,6 +423,7 @@ private struct CaptureMenu: View {
 
 private struct LibraryView: View {
     @Environment(\.openWindow) private var openWindow
+    @FocusState private var libraryDetailFocused: Bool
     @Bindable var model: CaptureModel
 
     var body: some View {
@@ -468,12 +484,18 @@ private struct LibraryView: View {
             .background(CaptureTheme.sidebar)
             .navigationSplitViewColumnWidth(min: 205, ideal: 272)
         } detail: {
-            if let file = model.files.first(where: { $0.id == model.selection }) {
-                CaptureDetail(file: file, model: model)
-                    .id(file.id)
-            } else {
-                CaptureEmptyState()
+            Group {
+                if let file = model.files.first(where: { $0.id == model.selection }) {
+                    CaptureDetail(file: file, model: model)
+                        .id(file.id)
+                } else {
+                    CaptureEmptyState()
+                }
             }
+            .focusable()
+            .focusEffectDisabled()
+            .focused($libraryDetailFocused)
+            .defaultFocus($libraryDetailFocused, true)
         }
         .background(CaptureTheme.background)
         .navigationTitle("FrameCapture")

@@ -63,3 +63,24 @@ The product pages are in `site/`. Run both Worker contract suites with
 
 FrameCapture is MIT-licensed. The bundled Inter and Plus Jakarta Sans fonts are
 provided under their respective SIL Open Font License files in `assets/fonts`.
+
+## Release updates
+
+The Developer ID release uses [Sparkle](https://sparkle-project.org/) with
+a signed HTTPS appcast. The public verification key lives in
+`scripts/Info.plist`. The release vault holds the separate private signing
+key. Keep it out of the repository and build logs.
+
+For each release, increase `CFBundleVersion` and build a universal app.
+Sign the embedded framework, helpers and app with `scripts/sign-bundle.sh`
+using `FRAMECAPTURE_DISTRIBUTION=1` and the authorized Developer ID. Sign and
+notarize the disk image, then staple and validate it before generating the feed.
+
+1. Name the verified archive `FrameCapture-<version>-<build>.dmg`.
+2. Use Sparkle's `sign_update -p` to obtain its public signature. Supply the
+   private signing key securely through `--ed-key-file -`.
+3. Run `python3 scripts/make-appcast.py FrameCapture.app ARCHIVE SIGNATURE appcast.xml`.
+   Sign that XML with Sparkle's `sign_update` and verify both signatures.
+4. Publish the versioned archive first and then the signed `appcast.xml` under
+   `updates/` in the release bucket. Do not overwrite a published versioned
+   archive. Verify the served bytes and signatures before updating the main download.

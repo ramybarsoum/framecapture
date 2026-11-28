@@ -5,7 +5,9 @@ import CoreMedia
 
 @MainActor
 enum StillCapture {
-    static func capture(_ mode: CaptureMode, cursor: Bool) async throws -> CGImage? {
+    static func capture(
+        _ mode: CaptureMode, cursor: Bool, includesFrameCapture: Bool = false
+    ) async throws -> CGImage? {
         if mode == .window {
             return try await captureWindow()
         }
@@ -21,8 +23,10 @@ enum StillCapture {
         if mode == .timed {
             try await Task.sleep(for: .seconds(5))
         }
-        let ownApps = content.applications.filter { $0.processID == ProcessInfo.processInfo.processIdentifier }
-        let filter = SCContentFilter(display: display, excludingApplications: ownApps, exceptingWindows: [])
+        let excluded = includesFrameCapture ? [] : content.applications.filter {
+            $0.processID == ProcessInfo.processInfo.processIdentifier
+        }
+        let filter = SCContentFilter(display: display, excludingApplications: excluded, exceptingWindows: [])
         let snapshot = try await SCScreenshotManager.captureImage(
             contentFilter: filter, configuration: configuration(for: filter, cursor: cursor)
         )

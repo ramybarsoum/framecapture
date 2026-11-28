@@ -358,3 +358,11 @@ import Testing
     try library.saveText("Local text", to: library.directory)
     #expect(try library.contents() == [capture])
 }
+
+@Test func fullScreenshotIncludesFrameCaptureOnlyWhenItIsFrontmost() {
+    #expect(CaptureMode.display.includesFrameCapture(whenFrontmost: true))
+    #expect(!CaptureMode.display.includesFrameCapture(whenFrontmost: false))
+    for mode in CaptureMode.allCases where mode != .display {
+        #expect(!mode.includesFrameCapture(whenFrontmost: true))
+    }
+}

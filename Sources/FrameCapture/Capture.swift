@@ -7,6 +7,10 @@ enum CaptureMode: String, CaseIterable, Identifiable, Sendable {
 
     var id: Self { self }
     var needsScreenRecordingAccess: Bool { self != .window }
+    func includesFrameCapture(whenFrontmost frontmost: Bool) -> Bool {
+        self == .display && frontmost
+    }
+
     var usesRegion: Bool { self == .area || self == .text }
     var fileExtension: String { self == .recording ? "mov" : "png" }
 
