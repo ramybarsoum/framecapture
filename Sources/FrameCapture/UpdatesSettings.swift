@@ -20,9 +20,17 @@ struct UpdatesSettings: View {
     @State private var automaticUpdates = false
     @State private var allowsAutomaticUpdates = false
 
+    private var installedVersion: String {
+        let info = Bundle.main.infoDictionary
+        guard let version = info?["CFBundleShortVersionString"] as? String else { return "Unknown" }
+        guard let build = info?["CFBundleVersion"] as? String else { return version }
+        return "\(version) (build \(build))"
+    }
+
     var body: some View {
         Form {
             Section("Software Updates") {
+                LabeledContent("Installed version", value: installedVersion)
                 Toggle("Check for updates automatically", isOn: Binding(
                     get: { automaticChecks },
                     set: { controller.updater.automaticallyChecksForUpdates = $0 }
