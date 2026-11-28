@@ -29,7 +29,8 @@ nav{min-height:70px;justify-content:space-between;gap:12px}
 .brand img{width:33px;height:33px}
 .navlinks{gap:clamp(10px,2.5vw,28px);font-size:13px;color:var(--mute)}
 .navlinks a:hover{color:var(--ink)}
-.hero{display:grid;grid-template-columns:1fr 1.08fr;align-items:center;gap:clamp(22px,5vw,74px);padding-block:clamp(56px,10vw,132px) clamp(55px,9vw,107px)}
+.navlinks .nav-pill{border-radius:999px;background:var(--ink);color:var(--page);padding:5px 12px;font-weight:720;text-transform:uppercase;letter-spacing:.06em}
+.navlinks .nav-pill:hover{color:var(--page)}
 .eyebrow,.status,.caption{font:500 11px/1.4 var(--mono);letter-spacing:.075em;text-transform:uppercase}
 .eyebrow,.caption{color:var(--mute)}
 h1{font-size:clamp(57px,6.3vw,91px);letter-spacing:-.073em;line-height:.91;font-weight:780;margin-top:16px}
@@ -45,27 +46,9 @@ h1 em{display:block;font-size:1.11em;letter-spacing:-.045em;line-height:.94}
 .status::before{content:"";width:7px;height:7px;background:var(--disc);border-radius:50%}
 .release-status{color:var(--mute);margin-top:11px;font-size:13px;max-width:38ch}
 .release-meta{color:var(--mute);font-size:13px;gap:10px;margin-top:12px;flex-wrap:wrap}
-.stage{position:relative;isolation:isolate;padding:clamp(22px,5vw,66px) clamp(14px,3vw,40px) 28px;overflow:hidden;border:1px solid var(--line);border-radius:29px;background:var(--band)}
-.stage::before{position:absolute;z-index:-1;content:"";width:76%;aspect-ratio:1;top:-22%;right:-12%;border-radius:50%;background:var(--sun)}
-.window{overflow:hidden;border:1px solid var(--line);border-radius:15px;background:var(--field);box-shadow:0 22px 60px #20184d24;transform:rotate(-3deg)}
-.window-bar{height:46px;justify-content:space-between;padding-inline:14px;border-bottom:1px solid var(--line)}
-.lights{display:flex;align-items:center;gap:5px}
-.lights i{height:7px;width:7px;border-radius:50%;background:var(--sun)}
-.window-title{font-size:11px;font-weight:700}
-.window-bar img{width:28px;height:28px}
-.canvas{min-height:clamp(148px,23vw,280px);display:grid;place-items:center;overflow:hidden;background:linear-gradient(151deg,#eae5ff,#c9c8ff 52%,#7170ff);color:#1c1c1c;padding:24px 15px}
-.selection{position:relative;width:min(83%,290px);padding:18px 11px;border:1px dashed #3d3890;background:#ffffff30;text-align:center}
-.selection strong{font:italic clamp(29px,4.2vw,63px)/.96 var(--serif);letter-spacing:-.035em}
-.selection::before,.selection::after{content:"";position:absolute;width:8px;height:8px;background:white;border:1px solid #3d3890}
-.selection::before{top:-4px;left:-4px}.selection::after{bottom:-4px;right:-4px}
-.window-bottom{display:flex;gap:6px;padding:12px 13px;flex-wrap:wrap}
-.window-bottom span{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--band)}
-.stage figcaption{position:relative;margin-top:21px;text-align:right}
-.shortcut-band{background:var(--band);border-block:1px solid var(--line)}
 .shortcuts{display:grid;grid-template-columns:repeat(3,1fr);padding-block:19px;gap:12px}
 .shortcut{gap:10px;font-size:14px}
 kbd{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:4px 7px;font:500 12px/1.4 var(--mono);white-space:nowrap}
-.features{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;padding-block:clamp(42px,7vw,74px)}
 .card{background:var(--field);border:1px solid var(--line);padding:25px;border-radius:22px}
 .card h2{font-size:23px;letter-spacing:-.042em;line-height:1.12;margin-bottom:8px}
 .card p:not(.release-status){color:var(--mute);font-size:15px}
@@ -76,15 +59,94 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 .card-heading{gap:12px;margin-bottom:10px}.card-heading h2{margin:0}.card-heading img{width:54px;height:54px}
 @media(max-width:780px){
     .wrap{width:calc(100% - 36px)}
-    .hero{grid-template-columns:1fr;gap:36px}
-    .stage{width:100%;max-width:560px;justify-self:center}
-    .features{grid-template-columns:1fr}
 }
 @media(max-width:465px){
     nav{min-height:62px}.navlinks{gap:11px;font-size:12px}
     .brand{font-size:13px;gap:4px}.brand img{width:27px;height:27px}
     .shortcuts{grid-template-columns:1fr;gap:10px}
     h1{font-size:clamp(52px,15vw,68px)}
+}
+.hero{width:min(1370px,calc(100% - 68px));padding:24px 0 32px;margin-inline:auto}
+.hero h1{text-align:center;text-transform:uppercase;font-size:clamp(37px,7.4vw,106px);font-weight:900;letter-spacing:-.065em;line-height:1.02;margin:0}
+.hero mark{color:inherit;background:linear-gradient(transparent 56%,var(--sun) 56%,var(--sun) 91%,transparent 91%)}
+.demo{padding:0;margin:12px 0 0;border:0;min-inline-size:0;position:relative;text-align:center}
+.demo>legend{padding:0;font:500 11px/1.4 var(--mono);letter-spacing:.075em;text-transform:uppercase;color:var(--mute)}
+.demo>input{position:absolute;width:1px;height:1px;opacity:0}
+.demo>label{display:inline-block;font-size:12px;text-transform:uppercase;font-weight:760;letter-spacing:.06em;padding:8px 11px;border:1px solid var(--line);border-radius:99px;cursor:pointer;color:var(--mute)}
+.demo>input:checked+label{background:var(--ink);color:var(--page);border-color:var(--ink)}
+.demo>input:focus-visible+label{outline:2px solid var(--disc);outline-offset:3px}
+.hero-layout{display:grid;grid-template-columns:minmax(148px,1fr) minmax(0,2.05fr) minmax(148px,1fr);gap:clamp(14px,3vw,55px);align-items:end;margin-top:9px;text-align:left}
+.hero-intro,.hero-action{padding-bottom:24px}
+.hero-intro strong{font-size:18px;line-height:1.2;display:block;letter-spacing:-.026em}
+.hero-intro .lede{margin-top:12px;font-size:clamp(14px,1.16vw,17px)}
+.hero-action .actions{margin-top:12px}
+.hero-action .release-meta{display:block}
+.stage{min-width:0;isolation:isolate;position:relative;display:grid;place-items:center;min-height:clamp(300px,38vw,580px);padding:35px 7%;overflow:hidden}
+.stage::before{content:"";position:absolute;z-index:-1;width:92%;aspect-ratio:1;border-radius:50%;background:var(--disc);transform:scale(.96);transition:background .35s,transform .55s cubic-bezier(.2,.8,.2,1)}
+#demo-markup:checked~.hero-layout .stage::before{background:var(--sun);transform:scale(1)}
+#demo-text:checked~.hero-layout .stage::before{background:color-mix(in srgb,var(--sun) 58%,var(--disc));transform:scale(.91)}
+.mock-window{width:100%;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--field);box-shadow:0 22px 52px #17144344;transform:rotate(-5deg);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#demo-markup:checked~.hero-layout .mock-window{transform:rotate(3deg)}
+#demo-text:checked~.hero-layout .mock-window{transform:rotate(-1deg) scale(.97)}
+.window-bar{height:40px;justify-content:space-between;padding-inline:13px;border-bottom:1px solid var(--line);font-size:11px;font-weight:700}
+.lights{display:flex;gap:4px}.lights i{height:6px;width:6px;border-radius:50%;background:var(--sun)}
+.window-bar img{width:25px;height:25px}
+.demo-panel{display:none;position:relative;min-height:clamp(170px,21vw,288px);overflow:hidden;background:#efedff;color:#211e39;padding:22px;align-items:center;justify-items:center}
+#demo-capture:checked~.hero-layout .capture-demo,#demo-markup:checked~.hero-layout .markup-demo,#demo-text:checked~.hero-layout .text-demo{display:grid;animation:reveal .38s ease-out both}
+@keyframes reveal{from{opacity:.35;translate:0 6px}to{opacity:1;translate:0 0}}
+.demo-paper{width:92%;background:#fff;padding:16px;color:#211e39;border:1px solid #b1addf;border-radius:9px}
+.demo-paper small{font:500 9px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.demo-paper strong{display:block;margin:5px 0 8px;font:italic clamp(25px,3.4vw,49px)/.94 var(--serif)}
+.paper-lines{display:block;height:25px;background:repeating-linear-gradient(to bottom,#dfdced 0 3px,transparent 3px 8px);width:70%}
+.selection-box{position:absolute;inset:20% 11%;border:1px dashed white;box-shadow:0 0 0 140px #18163154;pointer-events:none}
+.demo-caption{position:absolute;bottom:6px;right:8px;background:#211e39;color:white;border-radius:5px;padding:3px 7px;font:500 10px/1.35 var(--mono)}
+.markup-demo .demo-paper{outline:2px solid #6058d9;outline-offset:4px}
+.markup-demo .demo-caption{bottom:19px;right:20px}
+.redacted{height:8px;width:70%;background:#242139;display:block;border-radius:2px}
+.text-demo .demo-paper{background:#fdfdff;border:1px dashed #6058d9}
+.demo-tip{position:absolute;right:1%;top:8%;font:italic clamp(16px,1.9vw,27px)/1 var(--serif);rotate:8deg;color:var(--ink);z-index:1;background:var(--page);padding:4px 8px;border-radius:12px}
+.mode-index{border-block:1px solid var(--line)}
+.mode-index .shortcuts{justify-items:center}
+.mode-index a{text-decoration:none;color:var(--mute)}
+.mode-index a:hover{color:var(--ink)}
+.story{padding-block:clamp(47px,7vw,100px);border-bottom:1px solid var(--line)}
+.story:nth-of-type(odd){background:var(--band)}
+.story-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:clamp(22px,7vw,106px);align-items:start}
+.story h2,.setup h2,.closing h2{font-size:clamp(38px,5.5vw,75px);font-weight:840;line-height:.96;letter-spacing:-.06em;margin-block:14px 20px}
+.story h2 em,.closing h2 em{display:block;font-size:1.09em;letter-spacing:-.042em}
+.story p,.steps p,.faq p{color:var(--mute);max-width:52ch}
+.story-list{margin:8px 0 0}
+.story-list div{border-top:1px solid var(--line);padding:14px 0}
+.story-list dt{font-size:16px;font-weight:760}
+.story-list dd{margin:3px 0 0;color:var(--mute);font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;list-style:none;margin:25px 0 0;padding:0}
+.steps h3{font-size:17px;margin-bottom:7px}
+.faq{max-width:760px;margin:0 auto}
+.faq h2{font-size:clamp(34px,5vw,58px);line-height:1;letter-spacing:-.057em;margin-bottom:22px}
+.faq details{padding:15px 0;border-top:1px solid var(--line)}
+.faq summary{cursor:pointer;font-weight:750}
+.faq p{margin-top:8px}
+.closing{text-align:center;padding-block:64px;background:var(--band)}
+.closing .actions,.closing .release-meta{justify-content:center}
+.closing .release-status{margin-inline:auto}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:860px){
+    .hero{width:calc(100% - 36px)}
+    .hero-layout{grid-template-columns:1fr 1fr;align-items:start;gap:16px}
+    .stage{grid-row:1;grid-column:1/-1;max-width:476px;width:100%;justify-self:center}
+    .hero-intro,.hero-action{padding-bottom:0}
+}
+@media(max-width:600px){
+    .hero-layout,.story-grid,.steps{grid-template-columns:1fr}
+    .stage{grid-column:auto;min-height:236px;padding:30px 8%}
+    .hero .hero-intro{grid-row:2}
+    .hero h1{font-size:clamp(34px,9.25vw,58px)}
+    .hero .lede{margin-top:8px}
+    .mode-index .shortcuts{justify-items:start}
+    .demo-panel{min-height:155px}
+}
+@media(prefers-reduced-motion:reduce){
+    .stage::before,.mock-window,.demo-panel{transition:none!important;animation:none!important}
 }
 `;
 
@@ -99,7 +161,7 @@ function document(title, description, body, catalog = false) {
 <style>${styles}</style></head>
 <body><header><nav class="wrap" aria-label="Main">
 <a class="brand" href="${catalog ? catalogOrigin : productOrigin}"><img src="${icon}" alt="">${catalog ? "RBrain Apps" : "FrameCapture"}</a>
-<div class="navlinks"><a href="${catalog ? productOrigin : catalogOrigin}">${catalog ? "FrameCapture" : "App catalog"}</a><a href="https://rbrain.ai/">RBrain</a></div>
+<div class="navlinks">${catalog ? "" : '<a class="nav-pill" href="#setup">Setup</a>'}<a href="${catalog ? productOrigin : catalogOrigin}">${catalog ? "FrameCapture" : "App catalog"}</a><a href="https://rbrain.ai/">RBrain</a></div>
 </nav></header><main>${body}</main><footer><div class="wrap footer-content">
 <span>FrameCapture by <a href="https://rbrain.ai/">RBrain</a></span><a href="${source}/blob/main/LICENSE">MIT license</a>
 </div></footer></body></html>`;
@@ -115,25 +177,66 @@ function releaseActions(ready) {
 
 function product(ready) {
     return document("FrameCapture | Screenshots, text, and markup for Mac",
-        "Capture the screen, copy text from images, and mark up screenshots on your Mac.",
-        `<section class="wrap hero"><div><p class="eyebrow">A Mac app from RBrain</p>
-<h1>Capture it.<em>Make it clear.</em></h1>
-<p class="lede">Take screenshots, copy words from images, and mark up what matters. It all runs on your Mac.</p>
-${releaseActions(ready)}</div>
-<figure class="stage" aria-label="Illustration of a selected area in FrameCapture">
-<div class="window" aria-hidden="true"><div class="window-bar"><div class="lights"><i></i><i></i><i></i></div><span class="window-title">FrameCapture</span><img src="${productOrigin}/icon.png" alt=""></div>
-<div class="canvas"><div class="selection"><strong>Right here.</strong></div></div>
-<div class="window-bottom"><span>Markup</span><span>Copy</span><span>Open Original</span></div></div>
-<figcaption class="caption">Area capture</figcaption></figure></section>
-<div class="shortcut-band"><div class="wrap shortcuts" aria-label="Capture shortcuts">
-<span class="shortcut"><kbd>⌘⇧2</kbd> Copy text</span>
-<span class="shortcut"><kbd>⌘⇧3</kbd> Full screenshot</span>
-<span class="shortcut"><kbd>⌘⇧4</kbd> Select an area</span></div></div>
-<section class="wrap features" aria-label="Features">
-<article class="card"><h2>Copy the words</h2><p>Select an area and paste the recognized text into any app. Text recognition runs on your Mac.</p></article>
-<article class="card"><h2>Show what matters</h2><p>Add a label, mark a detail, or redact it. Save your edit and paste the new image straight from the clipboard.</p></article>
-<article class="card"><h2>Keep it on your Mac</h2><p>Your captures stay in your local library. No account is required. You can connect your own server for sharing.</p></article>
-</section>`);
+        "Capture screenshots, mark them up, and copy text from images on your Mac. Free and open source.",
+        `<section class="hero">
+<h1>Meet <mark>FrameCapture</mark></h1>
+<fieldset class="demo">
+<legend class="visually-hidden">Try the FrameCapture demo</legend>
+<input type="radio" name="demo" id="demo-capture" checked><label for="demo-capture">Capture</label>
+<input type="radio" name="demo" id="demo-markup"><label for="demo-markup">Markup</label>
+<input type="radio" name="demo" id="demo-text"><label for="demo-text">Copy text</label>
+<div class="hero-layout">
+<div class="hero-intro"><strong>Everything on your screen, ready to use.</strong>
+<p class="lede">Grab an area, point out a detail, or copy a line you can’t select. FrameCapture is a free Mac app that keeps your captures on your device.</p></div>
+<figure class="stage" aria-label="Interactive FrameCapture illustration">
+<span class="demo-tip" aria-hidden="true">try the modes ↖</span>
+<div class="mock-window">
+<div class="window-bar"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div><span>FrameCapture</span><img src="${productOrigin}/icon.png" alt=""></div>
+<div class="demo-panel capture-demo"><div class="demo-paper"><small>Design review</small><strong>Friday, 10:30</strong><span class="paper-lines"></span></div><div class="selection-box"></div><span class="demo-caption">Select an area</span></div>
+<div class="demo-panel markup-demo"><div class="demo-paper"><small>Design review</small><strong>Friday, 10:30</strong><span class="redacted" aria-label="Private information covered"></span></div><span class="demo-caption">Ready for review</span></div>
+<div class="demo-panel text-demo"><div class="demo-paper"><small>Recognized text</small><strong>Friday, 10:30</strong><span>Design review</span></div><span class="demo-caption">Copied to clipboard</span></div>
+</div></figure>
+<div class="hero-action"><p class="eyebrow">Free and open source</p>${releaseActions(ready)}</div>
+</div></fieldset></section>
+<div class="mode-index"><div class="wrap shortcuts" aria-label="Capture shortcuts">
+<a class="shortcut" href="#text-capture"><kbd>⌘⇧2</kbd> Copy text</a>
+<a class="shortcut" href="#capture"><kbd>⌘⇧3</kbd> Full screenshot</a>
+<a class="shortcut" href="#capture"><kbd>⌘⇧4</kbd> Select an area</a></div></div>
+<section class="story" id="capture"><div class="wrap story-grid">
+<div><p class="eyebrow">Screenshots and recordings</p><h2>Take the shot.<em>Keep the detail.</em></h2>
+<p>Use the full-screen shortcut when context matters. Drag out an area when you need one detail. Either way, FrameCapture opens the saved image so you can get straight to editing.</p></div>
+<dl class="story-list"><div><dt>Area, display, or window</dt><dd>Use a shortcut for the first two, or choose Window from the menu to isolate an app.</dd></div>
+<div><dt>Timer and screen recording</dt><dd>Give yourself time to open a menu, or record a walkthrough. Microphone and system audio are optional.</dd></div>
+<div><dt>Local capture library</dt><dd>Find an earlier capture, inspect it at actual size, or pin it above other windows for reference.</dd></div></dl>
+</div></section>
+<section class="story" id="markup"><div class="wrap story-grid">
+<div><p class="eyebrow">Markup</p><h2>Point to it.<em>Make it clear.</em></h2>
+<p>Open Markup above the screenshot. The tools appear in the same window, so the detail you’re working on stays in view.</p></div>
+<dl class="story-list"><div><dt>Guide someone’s eye</dt><dd>Draw a box or line around the part that needs attention. Use redaction to cover sensitive details in the exported copy.</dd></div>
+<div><dt>Type right on the image</dt><dd>Place and move labels, then adjust their font, size, color, or background. Edit or undo an annotation before you save.</dd></div>
+<div><dt>Save a copy and paste</dt><dd>Keep the original. Save Copy produces a new image and puts it on the clipboard when automatic copying is enabled.</dd></div></dl>
+</div></section>
+<section class="story" id="text-capture"><div class="wrap story-grid">
+<div><p class="eyebrow">On-device text recognition</p><h2>See the words.<em>Use the words.</em></h2>
+<p>Copy a line from a screenshot, a scanned page, a slide, or a paused video. On-device recognition turns visible text into something you can edit and paste.</p></div>
+<dl class="story-list"><div><dt>1. Press <kbd>⌘⇧2</kbd></dt><dd>Start Text Capture from your keyboard and drag around the words you want.</dd></div>
+<div><dt>2. Look for feedback</dt><dd>A thumbs-up confirms the copy, a thumbs-down means no text was copied, and an X marks a canceled selection.</dd></div>
+<div><dt>3. Paste with <kbd>⌘V</kbd></dt><dd>FrameCapture returns focus to the app you were using. Paste into a note, email, or document.</dd></div></dl>
+</div></section>
+<section class="story setup" id="setup"><div class="wrap">
+<p class="eyebrow">Get started</p><h2>Set up once. Capture anytime.</h2>
+<ol class="steps"><li class="card"><h3>Install the Mac app</h3><p>Open the disk image and drag FrameCapture into Applications. It runs on Apple Silicon and Intel Macs with macOS 14 or later.</p></li>
+<li class="card"><h3>Allow screen capture</h3><p>Enable FrameCapture under Privacy &amp; Security → Screen &amp; System Audio Recording, then quit and reopen the app.</p></li>
+<li class="card"><h3>Give FrameCapture the keys</h3><p>In Keyboard → Keyboard Shortcuts → Screenshots, disable the two macOS shortcuts using ⌘⇧3 and ⌘⇧4. Then reopen FrameCapture.</p></li></ol>
+</div></section>
+<section class="story" id="faq"><div class="wrap"><div class="faq">
+<h2>Good to know.</h2>
+<details><summary>Where do my captures go?</summary><p>Screen captures are stored in FrameCapture’s local library. Capture, editing, and text recognition work without an account. Sharing through a link is optional and uses a server you configure.</p></details>
+<details><summary>Can I use it without an internet connection?</summary><p>Yes. Once installed, screenshots, markup, and text recognition run on the Mac.</p></details>
+<details><summary>Why did the Mac screenshot tool open?</summary><p>macOS and FrameCapture use the same keys for full and area screenshots. Follow the shortcut steps above to give those keys to FrameCapture. Keep it running to use them.</p></details>
+<details><summary>Can I inspect or build the source?</summary><p>Yes. FrameCapture is MIT-licensed. The repository includes local build instructions and optional self-hosted sharing setup.</p></details>
+</div></div></section>
+<section class="closing"><div class="wrap"><h2>Ready for your next <em>screenshot.</em></h2>${releaseActions(ready)}</div></section>`);
 }
 
 function catalog(ready) {
