@@ -14,6 +14,11 @@ A local-first screenshot, text capture, and markup app for macOS 14 or later.
 | Command-Shift-3 | Full screenshot |
 | Command-Shift-4 | Custom screenshot |
 
+For screenshot and text shortcuts, enable FrameCapture once under
+System Settings → Privacy & Security → Screen & System Audio Recording, then
+quit and reopen it. If FrameCapture is missing, use the + button to add it from
+Applications. Window capture uses Apple’s window picker.
+
 FrameCapture must be running to use the shortcuts. macOS assigns 3 and 4 to its
 own screenshot tools by default. To use FrameCapture's bindings, disable those
 two entries under System Settings → Keyboard → Keyboard Shortcuts → Screenshots.

@@ -249,3 +249,12 @@ import Testing
     #expect(clipboard.string(forType: .string) == text)
     #expect(clipboard.data(forType: .png) == nil)
 }
+
+@Test func shortcutCapturesRequirePersistentScreenRecordingAccess() {
+    for shortcut in CaptureShortcut.allCases {
+        #expect(shortcut.mode.needsScreenRecordingAccess)
+    }
+    #expect(CaptureMode.timed.needsScreenRecordingAccess)
+    #expect(CaptureMode.recording.needsScreenRecordingAccess)
+    #expect(!CaptureMode.window.needsScreenRecordingAccess)
+}

@@ -6,8 +6,8 @@ import CoreMedia
 @MainActor
 enum StillCapture {
     static func capture(_ mode: CaptureMode, cursor: Bool) async throws -> CGImage? {
-        if mode == .window || !CGPreflightScreenCaptureAccess() {
-            return try await captureUsingPicker(mode, cursor: cursor)
+        if mode == .window {
+            return try await captureWindow()
         }
 
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
@@ -52,26 +52,13 @@ enum StillCapture {
         CGSize(width: max(1, (size.width * scale).rounded()), height: max(1, (size.height * scale).rounded()))
     }
 
-    private static func captureUsingPicker(_ mode: CaptureMode, cursor: Bool) async throws -> CGImage? {
+    private static func captureWindow() async throws -> CGImage? {
         let selection = CaptureSourcePicker()
         defer { SCContentSharingPicker.shared.isActive = false }
-        guard let filter = try await selection.choose(mode) else { return nil }
-        var region: CGRect?
-        if mode.usesRegion {
-            guard let screen = NSScreen.screens.first(where: { screen in
-                guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
-                    return false
-                }
-                return CGDisplayBounds(number.uint32Value) == filter.contentRect
-            }) else {
-                throw CaptureFailure.noDisplay
-            }
-            guard let chosen = RegionSelector.select(on: screen) else { return nil }
-            region = chosen
-        }
-        if mode == .timed { try await Task.sleep(for: .seconds(5)) }
-        let configuration = configuration(for: filter, region: region, cursor: mode != .window && cursor)
-        return try await capturePickerFrame(filter: filter, configuration: configuration)
+        guard let filter = try await selection.chooseWindow() else { return nil }
+        return try await capturePickerFrame(
+            filter: filter, configuration: configuration(for: filter, region: nil, cursor: false)
+        )
     }
 
     private static func capturePickerFrame(
@@ -138,11 +125,11 @@ final class FirstCaptureFrame: NSObject, SCStreamOutput, SCStreamDelegate, @unch
 private final class CaptureSourcePicker: NSObject, SCContentSharingPickerObserver {
     private var continuation: CheckedContinuation<SCContentFilter?, Error>?
 
-    func choose(_ mode: CaptureMode) async throws -> SCContentFilter? {
+    func chooseWindow() async throws -> SCContentFilter? {
         let picker = SCContentSharingPicker.shared
-        let style: SCShareableContentStyle = mode == .window ? .window : .display
+        let style: SCShareableContentStyle = .window
         var configuration = SCContentSharingPickerConfiguration()
-        configuration.allowedPickerModes = mode == .window ? [.singleWindow] : [.singleDisplay]
+        configuration.allowedPickerModes = [.singleWindow]
         if let identifier = Bundle.main.bundleIdentifier {
             configuration.excludedBundleIDs = [identifier]
         }

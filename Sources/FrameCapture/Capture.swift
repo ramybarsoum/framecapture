@@ -6,6 +6,7 @@ enum CaptureMode: String, CaseIterable, Identifiable, Sendable {
     case area = "Area", window = "Window", display = "Display", timed = "Timer", recording = "Recording", text = "Text Capture"
 
     var id: Self { self }
+    var needsScreenRecordingAccess: Bool { self != .window }
     var usesRegion: Bool { self == .area || self == .text }
     var fileExtension: String { self == .recording ? "mov" : "png" }
 

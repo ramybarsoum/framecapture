@@ -27,6 +27,12 @@ final class CaptureAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.enableShortcuts()
     }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if !model.unavailableShortcuts.isEmpty {
+            model.enableShortcuts()
+        }
+    }
 }
 
 struct FrameCaptureApp: App {
@@ -69,6 +75,13 @@ struct FrameCaptureApp: App {
                     }
                     if !model.unavailableShortcuts.isEmpty {
                         Text("Unavailable: " + model.unavailableShortcuts.map(\.label).joined(separator: ", "))
+                        Text("Turn off the matching system shortcuts under Keyboard → Keyboard Shortcuts → Screenshots. If another app uses ⌘⇧2, change that app’s shortcut.")
+                            .foregroundStyle(.secondary)
+                        Button("Open Keyboard Settings") {
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }
                         Button("Retry Shortcuts") { model.enableShortcuts() }
                     }
                 }
@@ -110,6 +123,7 @@ final class CaptureModel {
     var activeMode: CaptureMode?
     var status = ""
     var failure: String?
+    private var showingPermissionNotice = false
 
     func refresh() {
         do { files = try library.contents() }
@@ -117,10 +131,9 @@ final class CaptureModel {
     }
 
     func capture(_ mode: CaptureMode) {
-        guard activeMode == nil else { return }
-        guard mode != .recording || CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
-            status = "Screen recording permission required"
-            failure = "Allow FrameCapture in System Settings → Privacy & Security → Screen & System Audio Recording, then relaunch."
+        guard activeMode == nil, !showingPermissionNotice else { return }
+        guard !mode.needsScreenRecordingAccess || CGPreflightScreenCaptureAccess() else {
+            showScreenRecordingSetup()
             return
         }
         activeMode = mode
@@ -176,6 +189,22 @@ final class CaptureModel {
             } catch {
                 failure = error.localizedDescription
             }
+        }
+    }
+
+    private func showScreenRecordingSetup() {
+        showingPermissionNotice = true
+        defer { showingPermissionNotice = false }
+        status = "Screen recording permission required"
+        let alert = NSAlert()
+        alert.messageText = "Allow FrameCapture to capture your screen"
+        alert.informativeText = "In Screen & System Audio Recording, enable FrameCapture. If it isn’t listed, click + and select FrameCapture from Applications. Quit and reopen FrameCapture after granting access."
+        alert.addButton(withTitle: "Open System Settings")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate()
+        if alert.runModal() == .alertFirstButtonReturn,
+           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            NSWorkspace.shared.open(url)
         }
     }
 
@@ -347,14 +376,6 @@ private struct LibraryView: View {
             get: { model.failure != nil },
             set: { if !$0 { model.failure = nil } }
         )) {
-            if model.status == "Screen recording permission required" {
-                Button("Open System Settings") {
-                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
-                        NSWorkspace.shared.open(url)
-                    }
-                    model.failure = nil
-                }
-            }
             Button("OK", role: .cancel) { model.failure = nil }
         } message: {
             Text(model.failure ?? "")
