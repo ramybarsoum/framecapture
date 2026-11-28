@@ -18,33 +18,38 @@ enum StillCapture {
             throw CaptureFailure.noDisplay
         }
 
-        let region: CGRect?
-        if mode.usesRegion {
-            guard let chosen = RegionSelector.select(on: screen) else { return nil }
-            region = chosen
-        } else {
-            region = nil
-        }
         if mode == .timed {
             try await Task.sleep(for: .seconds(5))
         }
         let ownApps = content.applications.filter { $0.processID == ProcessInfo.processInfo.processIdentifier }
         let filter = SCContentFilter(display: display, excludingApplications: ownApps, exceptingWindows: [])
-        return try await SCScreenshotManager.captureImage(
-            contentFilter: filter, configuration: configuration(for: filter, region: region, cursor: cursor)
+        let snapshot = try await SCScreenshotManager.captureImage(
+            contentFilter: filter, configuration: configuration(for: filter, cursor: cursor)
         )
+        guard mode.usesRegion else { return snapshot }
+        guard let region = RegionSelector.select(on: screen, snapshot: snapshot) else { return nil }
+        guard let image = crop(snapshot, to: region, displaySize: screen.frame.size) else {
+            throw CaptureFailure.noFrame
+        }
+        return image
     }
 
-    private static func configuration(
-        for filter: SCContentFilter, region: CGRect?, cursor: Bool
-    ) -> SCStreamConfiguration {
+    nonisolated static func crop(_ image: CGImage, to region: CGRect, displaySize: CGSize) -> CGImage? {
+        guard displaySize.width > 0, displaySize.height > 0 else { return nil }
+        let pixels = region.applying(CGAffineTransform(
+            scaleX: CGFloat(image.width) / displaySize.width,
+            y: CGFloat(image.height) / displaySize.height
+        ))
+        return image.cropping(to: pixels)
+    }
+
+    private static func configuration(for filter: SCContentFilter, cursor: Bool) -> SCStreamConfiguration {
         let configuration = SCStreamConfiguration()
-        let dimensions = pixelSize(for: region?.size ?? filter.contentRect.size, scale: CGFloat(filter.pointPixelScale))
+        let dimensions = pixelSize(for: filter.contentRect.size, scale: CGFloat(filter.pointPixelScale))
         configuration.width = Int(dimensions.width)
         configuration.height = Int(dimensions.height)
         configuration.showsCursor = cursor
         configuration.captureResolution = .best
-        if let region { configuration.sourceRect = region }
         return configuration
     }
 
@@ -57,7 +62,7 @@ enum StillCapture {
         defer { SCContentSharingPicker.shared.isActive = false }
         guard let filter = try await selection.chooseWindow() else { return nil }
         return try await capturePickerFrame(
-            filter: filter, configuration: configuration(for: filter, region: nil, cursor: false)
+            filter: filter, configuration: configuration(for: filter, cursor: false)
         )
     }
 
@@ -185,20 +190,20 @@ private final class RegionWindow: NSWindow {
 }
 
 private final class RegionSelector: NSView {
+    private var snapshot: NSImage?
     private var start: CGPoint?
     private var selection: CGRect?
 
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
 
-    static func select(on screen: NSScreen) -> CGRect? {
+    static func select(on screen: NSScreen, snapshot: CGImage) -> CGRect? {
         let panel = RegionWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
         panel.level = .screenSaver
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         let view = RegionSelector(frame: CGRect(origin: .zero, size: screen.frame.size))
+        view.snapshot = NSImage(cgImage: snapshot, size: screen.frame.size)
         panel.contentView = view
         panel.makeFirstResponder(view)
         NSApp.activate()
@@ -213,16 +218,16 @@ private final class RegionSelector: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        snapshot?.draw(in: bounds, from: .zero, operation: .copy, fraction: 1, respectFlipped: true, hints: nil)
+        let shade = NSBezierPath(rect: bounds)
+        shade.windingRule = .evenOdd
+        if let selection { shade.appendRect(selection) }
         NSColor.black.withAlphaComponent(0.30).setFill()
-        bounds.fill()
-        guard let selection else { return }
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current?.compositingOperation = .copy
-        NSColor.clear.setFill()
-        selection.fill()
-        NSGraphicsContext.restoreGraphicsState()
-        NSColor.white.setStroke()
-        NSBezierPath(rect: selection.insetBy(dx: 0.5, dy: 0.5)).stroke()
+        shade.fill()
+        if let selection {
+            NSColor.white.setStroke()
+            NSBezierPath(rect: selection.insetBy(dx: 0.5, dy: 0.5)).stroke()
+        }
     }
 
     override func mouseDown(with event: NSEvent) { start = point(of: event) }

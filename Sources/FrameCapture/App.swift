@@ -124,6 +124,7 @@ final class CaptureModel {
     var status = ""
     var failure: String?
     private var showingPermissionNotice = false
+    @ObservationIgnored private let textFeedback = TextCaptureFeedback()
 
     func refresh() {
         do { files = try library.contents() }
@@ -132,8 +133,10 @@ final class CaptureModel {
 
     func capture(_ mode: CaptureMode) {
         guard activeMode == nil, !showingPermissionNotice else { return }
+        textFeedback.dismiss()
         guard !mode.needsScreenRecordingAccess || CGPreflightScreenCaptureAccess() else {
             showScreenRecordingSetup()
+            if mode == .text { textFeedback.show(.failed) }
             return
         }
         activeMode = mode
@@ -143,6 +146,7 @@ final class CaptureModel {
         Task {
             let windows = NSApp.windows.filter { $0.isVisible && $0.canBecomeKey }
             windows.forEach { $0.orderOut(nil) }
+            var textResult: TextCaptureResult?
             defer {
                 try? FileManager.default.removeItem(at: output)
                 windows.forEach { $0.orderFront(nil) }
@@ -151,15 +155,17 @@ final class CaptureModel {
                    previousApp?.processIdentifier != ProcessInfo.processInfo.processIdentifier {
                     previousApp?.activate()
                 }
+                if let textResult { textFeedback.show(textResult) }
             }
             do {
                 if mode == .text {
                     try await Task.sleep(for: .milliseconds(250))
                     guard let image = try await StillCapture.capture(.text, cursor: false) else {
                         status = "Capture canceled"
+                        textResult = .canceled
                         return
                     }
-                    try await copyRecognizedText(ScreenCapture.recognizeText(in: image))
+                    textResult = try await copyRecognizedText(ScreenCapture.recognizeText(in: image))
                     return
                 }
                 try FileManager.default.createDirectory(at: library.directory, withIntermediateDirectories: true)
@@ -187,7 +193,12 @@ final class CaptureModel {
                     status = "Capture canceled"
                 }
             } catch {
-                failure = error.localizedDescription
+                if mode == .text {
+                    textResult = .failed
+                    status = "Text capture failed"
+                } else {
+                    failure = error.localizedDescription
+                }
             }
         }
     }
@@ -263,13 +274,15 @@ final class CaptureModel {
         }
     }
 
-    private func copyRecognizedText(_ text: String) throws {
+    @discardableResult
+    private func copyRecognizedText(_ text: String) throws -> TextCaptureResult {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             status = "No text found"
-            return
+            return .failed
         }
         try CaptureClipboard.copyText(text)
         status = "Text copied"
+        return .copied
     }
 
     func extractText(_ file: CaptureFile) {

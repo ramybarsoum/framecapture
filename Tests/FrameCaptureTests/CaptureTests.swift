@@ -258,3 +258,29 @@ import Testing
     #expect(CaptureMode.recording.needsScreenRecordingAccess)
     #expect(!CaptureMode.window.needsScreenRecordingAccess)
 }
+
+@Test func regionCropKeepsSnapshotColorsAndBackingPixels() throws {
+    let context = try #require(CGContext(
+        data: nil, width: 16, height: 12, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    context.setFillColor(NSColor.blue.cgColor)
+    context.fill(CGRect(x: 0, y: 0, width: 16, height: 12))
+    context.setFillColor(NSColor.red.cgColor)
+    context.fill(CGRect(x: 4, y: 8, width: 6, height: 4))
+    let snapshot = try #require(context.makeImage())
+    let region = try #require(StillCapture.crop(snapshot, to: CGRect(x: 2, y: 0, width: 3, height: 2),
+                                                 displaySize: CGSize(width: 8, height: 6)))
+    #expect(region.width == 6)
+    #expect(region.height == 4)
+    let pixel = try #require(NSBitmapImageRep(cgImage: region).colorAt(x: 2, y: 2)?.usingColorSpace(.deviceRGB))
+    #expect(pixel.redComponent > 0.99)
+    #expect(pixel.blueComponent < 0.01)
+}
+
+@Test func textCaptureFeedbackDistinguishesThreeOutcomes() {
+    #expect(TextCaptureResult.copied.emoji == "👍")
+    #expect(TextCaptureResult.failed.emoji == "👎")
+    #expect(TextCaptureResult.canceled.emoji == "❌")
+}
