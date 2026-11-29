@@ -425,3 +425,35 @@ import Testing
     #expect(resized.start == CGPoint(x: 0.1, y: 0.1))
     #expect(resized.end == arrow.end)
 }
+
+@Test @MainActor func selectedMarkupEdgesResizeOneAxisAndKeepConnections() throws {
+    let canvas = CGSize(width: 500, height: 400)
+    let session = MarkupSession()
+    let box = ImageMark(kind: .rectangle, start: CGPoint(x: 0.2, y: 0.25), end: CGPoint(x: 0.6, y: 0.75))
+    session.add(box)
+    session.connect(.rectangle, to: box, side: .right, pixels: canvas)
+    let original = session.marks
+    let cases: [(MarkupHandle, CGPoint, CGRect)] = [
+        (.top, CGPoint(x: 170, y: 100), CGRect(x: 100, y: 50, width: 200, height: 250)),
+        (.right, CGPoint(x: 300, y: 150), CGRect(x: 100, y: 100, width: 250, height: 200)),
+        (.bottom, CGPoint(x: 180, y: 300), CGRect(x: 100, y: 100, width: 200, height: 250)),
+        (.left, CGPoint(x: 100, y: 150), CGRect(x: 50, y: 100, width: 250, height: 200))
+    ]
+    for (handle, location, expected) in cases {
+        #expect(box.resizeHandle(at: location, in: canvas) == handle)
+        let point = CGPoint(x: handle == .left ? 0.1 : 0.7, y: handle == .top ? 0.125 : 0.875)
+        let updated = handle.resized(box, to: point)
+        #expect(updated.rect(in: canvas) == expected)
+        session.replace(updated)
+        #expect(session.marks[1].connectorStart == BoxSide.right.midpoint(of: updated.rect(in: CGSize(width: 1, height: 1))))
+        #expect(session.marks[1].start == original[1].start)
+        session.undo()
+        #expect(session.marks == original)
+    }
+    #expect(box.resizeHandle(at: CGPoint(x: 100, y: 100), in: canvas) == .topLeft)
+    #expect(box.resizeHandle(at: CGPoint(x: 200, y: 180), in: canvas) == nil)
+    let blocked = MarkupHandle.left.resized(box, to: CGPoint(x: 1, y: 0.25),
+                                           minimum: CGSize(width: 0.02, height: 0.02))
+    #expect(blocked.start.x == 0.58)
+    #expect(blocked.end == box.end)
+}

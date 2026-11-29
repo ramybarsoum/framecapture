@@ -278,8 +278,12 @@ enum BoxSide: String, CaseIterable {
     }
 }
 
-enum MarkupHandle: CaseIterable {
+enum MarkupHandle: Hashable {
     case start, end, topLeft, topRight, bottomLeft, bottomRight
+    case top, right, bottom, left
+
+    static let corners: [Self] = [.topLeft, .topRight, .bottomLeft, .bottomRight]
+    static let edges: [Self] = [.top, .right, .bottom, .left]
 
     func point(for mark: ImageMark, canvas: CGSize) -> CGPoint {
         let rect = mark.rect(in: canvas)
@@ -290,12 +294,17 @@ enum MarkupHandle: CaseIterable {
         case .topRight: return CGPoint(x: rect.maxX, y: rect.minY)
         case .bottomLeft: return CGPoint(x: rect.minX, y: rect.maxY)
         case .bottomRight: return CGPoint(x: rect.maxX, y: rect.maxY)
+        case .top: return BoxSide.top.midpoint(of: rect)
+        case .right: return BoxSide.right.midpoint(of: rect)
+        case .bottom: return BoxSide.bottom.midpoint(of: rect)
+        case .left: return BoxSide.left.midpoint(of: rect)
         }
     }
 
-    func resized(_ mark: ImageMark, to point: CGPoint) -> ImageMark {
+    func resized(_ mark: ImageMark, to point: CGPoint, minimum: CGSize = .zero) -> ImageMark {
         var updated = mark
         let unit = CGSize(width: 1, height: 1)
+        let rect = mark.rect(in: unit)
         switch self {
         case .start:
             updated.start = point
@@ -311,8 +320,50 @@ enum MarkupHandle: CaseIterable {
             }
             updated.start = point
             updated.end = opposite.point(for: mark, canvas: unit)
+        case .top, .right, .bottom, .left:
+            updated.start = rect.origin
+            updated.end = CGPoint(x: rect.maxX, y: rect.maxY)
+            switch self {
+            case .top: updated.start.y = min(point.y, rect.maxY - min(rect.height, minimum.height))
+            case .right: updated.end.x = max(point.x, rect.minX + min(rect.width, minimum.width))
+            case .bottom: updated.end.y = max(point.y, rect.minY + min(rect.height, minimum.height))
+            case .left: updated.start.x = min(point.x, rect.maxX - min(rect.width, minimum.width))
+            default: break
+            }
         }
         return updated
+    }
+}
+
+extension ImageMark {
+    var resizeHandles: [MarkupHandle] {
+        switch kind {
+        case .rectangle, .redact: MarkupHandle.corners + MarkupHandle.edges
+        case .line, .arrow: [.start, .end]
+        case .text: []
+        }
+    }
+
+    func resizeHandle(at point: CGPoint, in canvas: CGSize) -> MarkupHandle? {
+        let candidates = resizeHandles.filter { !MarkupHandle.edges.contains($0) }
+        if let near = candidates.map({ handle in
+            let corner = handle.point(for: self, canvas: canvas)
+            return (handle, hypot(corner.x - point.x, corner.y - point.y))
+        }).min(by: { $0.1 < $1.1 }), near.1 <= 9 {
+            return near.0
+        }
+        guard kind == .rectangle || kind == .redact else { return nil }
+        let rect = rect(in: canvas)
+        let horizontal = (rect.minX...rect.maxX).contains(point.x)
+        let vertical = (rect.minY...rect.maxY).contains(point.y)
+        let distances: [(MarkupHandle, CGFloat)] = [
+            (.top, horizontal ? abs(point.y - rect.minY) : .infinity),
+            (.right, vertical ? abs(point.x - rect.maxX) : .infinity),
+            (.bottom, horizontal ? abs(point.y - rect.maxY) : .infinity),
+            (.left, vertical ? abs(point.x - rect.minX) : .infinity)
+        ]
+        guard let edge = distances.min(by: { $0.1 < $1.1 }), edge.1 <= 6 else { return nil }
+        return edge.0
     }
 }
 
@@ -440,8 +491,14 @@ final class MarkupSession {
         }) {
             draft = TextDraft(mark: marks[index], index: index, pixels: pixels)
         } else {
-            draft = TextDraft(mark: ImageMark(kind: .text, start: point, end: point), index: nil, pixels: pixels)
+            addText(at: point, pixels: pixels)
         }
+    }
+
+    func addText(at point: CGPoint, pixels: CGSize) {
+        finishText()
+        selectedID = nil
+        draft = TextDraft(mark: ImageMark(kind: .text, start: point, end: point), index: nil, pixels: pixels)
     }
 
     func editText(_ mark: ImageMark, pixels: CGSize) {
@@ -521,7 +578,7 @@ struct InlineMarkupBar: View {
                 .labelsHidden()
                 .pickerStyle(.segmented)
                 .fixedSize(horizontal: true, vertical: false)
-                .help("Drag an existing mark to move it. Option-drag to draw over a mark.")
+                .help("Click a mark to select it. Drag a side or handle to resize. Hold Option to add over an existing mark.")
                 if session.draft != nil {
                     HStack(spacing: 4) {
                         TextField("Text size", value: $session.textSize, format: .number)
@@ -669,6 +726,7 @@ struct MarkupCanvas: View {
     let pixels: CGSize
     private enum DragAction {
         case move(ImageMark)
+        case resize(ImageMark, MarkupHandle)
         case draw(MarkKind)
     }
 
@@ -692,7 +750,6 @@ struct MarkupCanvas: View {
                         OnImageTextField(session: session, imageSize: size, pixels: pixels, draft: draft)
                     }
                 }
-                .coordinateSpace(name: "markupCanvas")
                 .onContinuousHover { phase in
                     guard activeSide == nil else { return }
                     switch phase {
@@ -724,8 +781,12 @@ struct MarkupCanvas: View {
                 .onChanged { value in
                     if dragAction == nil {
                         session.finishText()
-                        if !NSEvent.modifierFlags.contains(.option),
-                           let mark = session.mark(at: value.startLocation, canvas: size, pixels: pixels) {
+                        let drawingOverMark = NSEvent.modifierFlags.contains(.option) && session.kind != nil
+                        if !drawingOverMark, let selection = session.selectedMark,
+                           let handle = selection.resizeHandle(at: value.startLocation, in: size) {
+                            dragAction = .resize(selection, handle)
+                        } else if !drawingOverMark,
+                                  let mark = session.mark(at: value.startLocation, canvas: size, pixels: pixels) {
                             session.selectedID = mark.id
                             dragAction = .move(mark)
                         } else if let kind = session.kind, kind != .text {
@@ -737,7 +798,7 @@ struct MarkupCanvas: View {
                 .onEnded { value in
                     if let mark = updatedMark(for: value, in: size) {
                         switch dragAction {
-                        case .move:
+                        case .move, .resize:
                             session.replace(mark)
                             if mark.kind == .rectangle { hoveredBox = mark }
                         case .draw:
@@ -755,9 +816,10 @@ struct MarkupCanvas: View {
     private func select(at point: CGPoint, in size: CGSize) {
         session.finishText()
         let mark = session.mark(at: point, canvas: size, pixels: pixels)
-        session.selectedID = mark?.id
-        if session.kind == .text, mark?.kind != .text {
-            session.addOrSelectText(at: normalized(point, in: size), pixels: pixels)
+        if session.kind == .text, mark == nil || NSEvent.modifierFlags.contains(.option) {
+            session.addText(at: normalized(point, in: size), pixels: pixels)
+        } else {
+            session.selectedID = mark?.id
         }
     }
 
@@ -765,6 +827,11 @@ struct MarkupCanvas: View {
         switch dragAction {
         case .move(let mark):
             return mark.moved(by: value.translation, canvas: size, pixels: pixels)
+        case .resize(let mark, let handle):
+            let origin = handle.point(for: mark, canvas: size)
+            let point = CGPoint(x: origin.x + value.translation.width, y: origin.y + value.translation.height)
+            return handle.resized(mark, to: normalized(point, in: size),
+                                  minimum: CGSize(width: 4 / size.width, height: 4 / size.height))
         case .draw(let kind):
             return ImageMark(kind: kind, start: normalized(value.startLocation, in: size),
                              end: normalized(value.location, in: size))
@@ -776,8 +843,6 @@ struct MarkupCanvas: View {
     private func selection(for mark: ImageMark, in size: CGSize) -> some View {
         let bounds = mark.bounds(pixels: pixels, canvas: size)
         let isLine = mark.kind == .arrow || mark.kind == .line
-        let handles: [MarkupHandle] = mark.kind == .text ? []
-            : isLine ? [.start, .end] : [.topLeft, .topRight, .bottomLeft, .bottomRight]
         return ZStack(alignment: .topLeading) {
             if isLine {
                 mark.displayPath(pixels: pixels, canvas: size)
@@ -789,51 +854,22 @@ struct MarkupCanvas: View {
                     .position(x: bounds.midX, y: bounds.midY)
                     .allowsHitTesting(false)
             }
-            if pending == nil || resizing != nil {
-                ForEach(handles, id: \.self) { handle in
-                    resizeHandle(handle, mark: mark, size: size)
-                }
+            ForEach(mark.resizeHandles, id: \.self) { handle in
+                let point = handle.point(for: mark, canvas: size)
+                Circle().fill(.white)
+                    .overlay { Circle().strokeBorder(CaptureTheme.accent, lineWidth: 1.5) }
+                    .frame(width: 8, height: 8)
+                    .position(x: point.x, y: point.y)
             }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
-    }
-
-    @State private var resizing: ImageMark?
-
-    private func resizeHandle(_ handle: MarkupHandle, mark: ImageMark, size: CGSize) -> some View {
-        let point = handle.point(for: mark, canvas: size)
-        return Circle().fill(.white)
-            .overlay { Circle().strokeBorder(CaptureTheme.accent, lineWidth: 1.5) }
-            .frame(width: 8, height: 8)
-            .frame(width: 16, height: 16)
-            .contentShape(Rectangle())
-            .help("Drag to resize")
-            .position(x: point.x, y: point.y)
-            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("markupCanvas"))
-                .onChanged { value in
-                    if resizing == nil { resizing = mark }
-                    guard let resizing else { return }
-                    pending = resize(resizing, at: handle, by: value.translation, in: size)
-                }
-                .onEnded { value in
-                    if let resizing {
-                        session.replace(resize(resizing, at: handle, by: value.translation, in: size))
-                    }
-                    resizing = nil
-                    pending = nil
-                })
-    }
-
-    private func resize(_ mark: ImageMark, at handle: MarkupHandle, by translation: CGSize, in size: CGSize) -> ImageMark {
-        let origin = handle.point(for: mark, canvas: size)
-        let point = CGPoint(x: origin.x + translation.width, y: origin.y + translation.height)
-        return handle.resized(mark, to: normalized(point, in: size))
+        .allowsHitTesting(false)
     }
 
     private func connectorHandles(for box: ImageMark, in size: CGSize) -> some View {
         let rect = box.rect(in: size)
         return ForEach(BoxSide.allCases, id: \.self) { side in
-            let anchor = side.midpoint(of: rect)
+            let anchor = connectionButtonPosition(for: side, rect: rect, canvas: size)
             let shown = Binding(get: { activeSide == side }, set: { if !$0 { activeSide = nil } })
             Button { activeSide = side } label: {
                 Image(systemName: "plus")
@@ -853,8 +889,22 @@ struct MarkupCanvas: View {
                 }
                 .padding(10)
             }
-            .position(x: min(max(11, anchor.x), max(11, size.width - 11)),
-                      y: min(max(11, anchor.y), max(11, size.height - 11)))
+            .position(anchor)
+        }
+    }
+
+    private func connectionButtonPosition(for side: BoxSide, rect: CGRect, canvas: CGSize) -> CGPoint {
+        let anchor = side.midpoint(of: rect)
+        func offset(_ coordinate: CGFloat, toward: CGFloat, length: CGFloat) -> CGFloat {
+            let outside = coordinate + toward * 20
+            let position = (11...max(11, length - 11)).contains(outside) ? outside : coordinate - toward * 20
+            return min(max(11, position), max(11, length - 11))
+        }
+        switch side {
+        case .top: return CGPoint(x: anchor.x, y: offset(anchor.y, toward: -1, length: canvas.height))
+        case .right: return CGPoint(x: offset(anchor.x, toward: 1, length: canvas.width), y: anchor.y)
+        case .bottom: return CGPoint(x: anchor.x, y: offset(anchor.y, toward: 1, length: canvas.height))
+        case .left: return CGPoint(x: offset(anchor.x, toward: -1, length: canvas.width), y: anchor.y)
         }
     }
 
@@ -872,7 +922,7 @@ struct MarkupCanvas: View {
                     context.withCGContext { graphics in
                         graphics.scaleBy(x: size.width / pixels.width, y: size.height / pixels.height)
                         let marks: [ImageMark]
-                        if let pending, resizing != nil || session.marks.contains(where: { $0.id == pending.id }) {
+                        if let pending, session.marks.contains(where: { $0.id == pending.id }) {
                             marks = session.preview(replacing: pending)
                         } else {
                             marks = session.visibleMarks + (pending.map { [$0] } ?? [])

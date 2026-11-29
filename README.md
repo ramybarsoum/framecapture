@@ -8,8 +8,9 @@ A local-first screenshot, text capture, and markup app for macOS 14 or later.
   your Mac under `~/Library/Application Support/FrameCapture/Captures`.
 - Copy screenshots and saved edits automatically, or extract text on-device.
 - Mark up images with boxes, arrows, lines, redactions, and text. Drag an
-  annotation to move it, drag its handles to resize it, or double-click text to
-  edit it. Hold Option while dragging to draw over an existing annotation.
+  annotation to move it. Click a box to select it, then drag a side to change
+  its width or height, or drag a corner to resize both. Double-click text to
+  edit it. Hold Option to add an annotation over an existing one.
   Use a box’s side buttons to connect a text comment or another box. Save Copy
   preserves the source image.
 
