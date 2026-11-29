@@ -520,7 +520,7 @@ struct InlineMarkupBar: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(width: 345)
+                .fixedSize(horizontal: true, vertical: false)
                 .help("Drag an existing mark to move it. Option-drag to draw over a mark.")
                 if session.draft != nil {
                     HStack(spacing: 4) {
