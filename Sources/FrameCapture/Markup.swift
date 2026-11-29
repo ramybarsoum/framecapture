@@ -3,7 +3,7 @@ import CoreText
 import SwiftUI
 
 enum MarkKind: String, CaseIterable, Identifiable {
-    case line = "Line", rectangle = "Box", redact = "Redact", text = "Text"
+    case line = "Line", arrow = "Arrow", rectangle = "Box", redact = "Redact", text = "Text"
     var id: Self { self }
 }
 
@@ -41,15 +41,18 @@ struct MarkupTextFont: Equatable {
 }
 
 struct ImageMark: Equatable {
+    let id = UUID()
     let kind: MarkKind
     var start: CGPoint
-    let end: CGPoint
+    var end: CGPoint
     var text = ""
     var textSize: Int? = nil
     var textColor = MarkupTextColor.white
     var textFont = MarkupTextFont.standard
     var textBackground = true
     var connectorStart: CGPoint? = nil
+    var connectorSource: UUID? = nil
+    var connectorSide: BoxSide? = nil
 
     func points(in size: CGSize) -> (CGPoint, CGPoint) {
         (CGPoint(x: start.x * size.width, y: start.y * size.height),
@@ -58,6 +61,9 @@ struct ImageMark: Equatable {
 
     func path(in size: CGSize) -> Path {
         let (a, b) = points(in: size)
+        if kind == .arrow {
+            return Path(MarkupRenderer.arrowPath(from: a, to: b, width: size.width))
+        }
         if kind == .line {
             return Path { path in
                 path.move(to: a)
@@ -71,6 +77,35 @@ struct ImageMark: Equatable {
         let (a, b) = points(in: size)
         return CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
     }
+
+    func displayPath(pixels: CGSize, canvas: CGSize) -> Path {
+        path(in: pixels).applying(CGAffineTransform(scaleX: canvas.width / pixels.width,
+                                                  y: canvas.height / pixels.height))
+    }
+
+    func bounds(pixels: CGSize, canvas: CGSize) -> CGRect {
+        if kind != .text { return rect(in: canvas) }
+        return MarkupRenderer.textBounds(for: self, size: pixels).applying(
+            CGAffineTransform(scaleX: canvas.width / pixels.width, y: canvas.height / pixels.height)
+        )
+    }
+
+    func moved(by translation: CGSize, canvas: CGSize, pixels: CGSize) -> ImageMark {
+        let bounds = bounds(pixels: pixels, canvas: canvas)
+        let dx = min(canvas.width - bounds.maxX, max(-bounds.minX, translation.width)) / canvas.width
+        let dy = min(canvas.height - bounds.maxY, max(-bounds.minY, translation.height)) / canvas.height
+        var moved = self
+        if kind == .text {
+            let origin = CGPoint(x: bounds.minX / canvas.width, y: bounds.minY / canvas.height)
+            moved.start = CGPoint(x: origin.x + dx, y: origin.y + dy)
+            moved.end = moved.start
+        } else {
+            moved.start = CGPoint(x: start.x + dx, y: start.y + dy)
+            moved.end = CGPoint(x: end.x + dx, y: end.y + dy)
+        }
+        return moved
+    }
+
 }
 
 enum MarkupRenderer {
@@ -103,13 +138,20 @@ enum MarkupRenderer {
 
         let edge = min(bounds.width / 2 / abs(dx), bounds.height / 2 / abs(dy))
         let tip = CGPoint(x: bounds.midX - dx * edge, y: bounds.midY - dy * edge)
-        let shaft = hypot(tip.x - start.x, tip.y - start.y)
-        guard shaft > 1 else { return nil }
-        let head = min(shaft * 0.5, max(9, size.width * 0.015))
+        guard hypot(tip.x - start.x, tip.y - start.y) > 1 else { return nil }
+        return arrowPath(from: start, to: tip, width: size.width)
+    }
+
+    static func arrowPath(from start: CGPoint, to tip: CGPoint, width: CGFloat) -> CGPath {
+        let path = CGMutablePath()
+        let dx = tip.x - start.x
+        let dy = tip.y - start.y
+        let length = hypot(dx, dy)
+        guard length > 0 else { return path }
+        let head = min(length * 0.5, max(9, width * 0.015))
         let unit = CGPoint(x: dx / length, y: dy / length)
         let base = CGPoint(x: tip.x - unit.x * head, y: tip.y - unit.y * head)
         let halfWidth = head * 0.48
-        let path = CGMutablePath()
         path.move(to: start)
         path.addLine(to: tip)
         path.move(to: CGPoint(x: base.x - unit.y * halfWidth, y: base.y + unit.x * halfWidth))
@@ -154,7 +196,7 @@ enum MarkupRenderer {
                 context.setShouldAntialias(false)
                 context.addPath(mark.path(in: size).cgPath)
                 context.fillPath()
-            case .line, .rectangle:
+            case .line, .arrow, .rectangle:
                 context.setStrokeColor(strokeColor)
                 context.setLineWidth(max(2, size.width * 0.004))
                 context.setLineCap(.round)
@@ -231,7 +273,46 @@ enum BoxSide: String, CaseIterable {
         }
         let start = CGPoint(x: min(1 - width, max(0, x)), y: min(1 - height, max(0, y)))
         return ImageMark(kind: kind, start: start,
-                         end: CGPoint(x: start.x + width, y: start.y + height), connectorStart: anchor)
+                         end: CGPoint(x: start.x + width, y: start.y + height), connectorStart: anchor,
+                         connectorSource: box.id, connectorSide: self)
+    }
+}
+
+enum MarkupHandle: CaseIterable {
+    case start, end, topLeft, topRight, bottomLeft, bottomRight
+
+    func point(for mark: ImageMark, canvas: CGSize) -> CGPoint {
+        let rect = mark.rect(in: canvas)
+        switch self {
+        case .start: return mark.points(in: canvas).0
+        case .end: return mark.points(in: canvas).1
+        case .topLeft: return CGPoint(x: rect.minX, y: rect.minY)
+        case .topRight: return CGPoint(x: rect.maxX, y: rect.minY)
+        case .bottomLeft: return CGPoint(x: rect.minX, y: rect.maxY)
+        case .bottomRight: return CGPoint(x: rect.maxX, y: rect.maxY)
+        }
+    }
+
+    func resized(_ mark: ImageMark, to point: CGPoint) -> ImageMark {
+        var updated = mark
+        let unit = CGSize(width: 1, height: 1)
+        switch self {
+        case .start:
+            updated.start = point
+        case .end:
+            updated.end = point
+        case .topLeft, .topRight, .bottomLeft, .bottomRight:
+            let opposite: Self
+            switch self {
+            case .topLeft: opposite = .bottomRight
+            case .topRight: opposite = .bottomLeft
+            case .bottomLeft: opposite = .topRight
+            default: opposite = .topLeft
+            }
+            updated.start = point
+            updated.end = opposite.point(for: mark, canvas: unit)
+        }
+        return updated
     }
 }
 
@@ -243,7 +324,8 @@ final class MarkupSession {
         let pixels: CGSize
     }
 
-    var kind = MarkKind.rectangle
+    var kind: MarkKind?
+    var selectedID: UUID?
     private(set) var marks: [ImageMark] = []
     private(set) var draft: TextDraft?
     var failure: String?
@@ -281,6 +363,53 @@ final class MarkupSession {
         set { draft?.mark.textBackground = newValue }
     }
 
+    var selectedMark: ImageMark? {
+        marks.first { $0.id == selectedID }
+    }
+
+    func mark(at point: CGPoint, canvas: CGSize, pixels: CGSize) -> ImageMark? {
+        marks.last { mark in
+            switch mark.kind {
+            case .line, .arrow:
+                return mark.displayPath(pixels: pixels, canvas: canvas).cgPath.copy(strokingWithWidth: 14, lineCap: .round,
+                                                        lineJoin: .round, miterLimit: 1).contains(point)
+            case .rectangle, .redact, .text:
+                return mark.bounds(pixels: pixels, canvas: canvas).insetBy(dx: -3, dy: -3).contains(point)
+            }
+        }
+    }
+
+    func preview(replacing mark: ImageMark) -> [ImageMark] {
+        marks.map { item in
+            if item.id == mark.id { return mark }
+            guard item.connectorSource == mark.id, let side = item.connectorSide else { return item }
+            var updated = item
+            updated.connectorStart = side.midpoint(of: mark.rect(in: CGSize(width: 1, height: 1)))
+            return updated
+        }
+    }
+
+    func replace(_ mark: ImageMark) {
+        guard marks.contains(where: { $0.id == mark.id }) else { return }
+        selectedID = mark.id
+        commit(preview(replacing: mark))
+    }
+
+    func deleteSelected() {
+        finishText()
+        guard let selectedID else { return }
+        self.selectedID = nil
+        let remaining = marks.filter { $0.id != selectedID }.map { item in
+            guard item.connectorSource == selectedID else { return item }
+            var disconnected = item
+            disconnected.connectorSource = nil
+            disconnected.connectorSide = nil
+            disconnected.connectorStart = nil
+            return disconnected
+        }
+        commit(remaining)
+    }
+
     var visibleMarks: [ImageMark] {
         marks.enumerated().filter { $0.offset != draft?.index }.map(\.element)
     }
@@ -315,6 +444,13 @@ final class MarkupSession {
         }
     }
 
+    func editText(_ mark: ImageMark, pixels: CGSize) {
+        finishText()
+        guard let index = marks.firstIndex(where: { $0.id == mark.id }), marks[index].kind == .text else { return }
+        selectedID = mark.id
+        draft = TextDraft(mark: marks[index], index: index, pixels: pixels)
+    }
+
     func finishText(keepSelected: Bool = false) {
         guard let draft else { return }
         let updated = finishedMarks
@@ -322,6 +458,7 @@ final class MarkupSession {
         self.draft = keepSelected && hasText
             ? TextDraft(mark: draft.mark, index: draft.index ?? marks.count, pixels: draft.pixels)
             : nil
+        selectedID = hasText ? draft.mark.id : nil
         commit(updated)
     }
 
@@ -332,16 +469,18 @@ final class MarkupSession {
             self.kind = .text
             draft = TextDraft(mark: mark, index: nil, pixels: pixels)
         } else {
-            commit(marks + [mark])
+            add(mark)
         }
     }
 
     func moveText(to point: CGPoint) {
         draft?.mark.start = point
+        draft?.mark.end = point
     }
 
     func add(_ mark: ImageMark) {
         finishText()
+        selectedID = mark.id
         commit(marks + [mark])
     }
 
@@ -353,6 +492,7 @@ final class MarkupSession {
         finishText()
         if let previous = history.popLast() {
             marks = previous
+            if selectedMark == nil { selectedID = nil }
         }
     }
 
@@ -371,35 +511,38 @@ struct InlineMarkupBar: View {
     var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
-                Picker("Markup tool", selection: $session.kind) {
-                    ForEach(MarkKind.allCases) { Text($0.rawValue).tag($0) }
+                Picker("Markup tool", selection: Binding(get: { session.kind }, set: { kind in
+                    session.finishText()
+                    session.kind = kind
+                })) {
+                    Text("Select").tag(nil as MarkKind?)
+                    ForEach(MarkKind.allCases) { Text($0.rawValue).tag(Optional($0)) }
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(width: 232)
-                if session.kind == .text {
-                    if session.draft != nil {
-                        HStack(spacing: 4) {
-                            TextField("Text size", value: $session.textSize, format: .number)
-                                .labelsHidden()
-                                .monospacedDigit()
-                                .frame(width: 42)
-                                .help("Text size in pixels")
-                            Text("px").foregroundStyle(CaptureTheme.muted)
-                            Stepper("Adjust text size", value: $session.textSize, in: 8...256)
-                                .labelsHidden()
-                                .accessibilityValue("\(session.textSize) pixels")
-                        }
-                        MarkupFontControl(selection: $session.textFont)
-                        MarkupColorControl(selection: $session.textColor)
-                        Toggle("Background", isOn: $session.textBackground)
-                            .toggleStyle(.checkbox)
-                            .help("Show a background behind the text")
-                    } else {
-                        Text("Click the screenshot to add or edit text")
-                            .foregroundStyle(CaptureTheme.muted)
+                .frame(width: 345)
+                .help("Drag an existing mark to move it. Option-drag to draw over a mark.")
+                if session.draft != nil {
+                    HStack(spacing: 4) {
+                        TextField("Text size", value: $session.textSize, format: .number)
+                            .labelsHidden()
+                            .monospacedDigit()
+                            .frame(width: 42)
+                            .help("Text size in pixels")
+                        Text("px").foregroundStyle(CaptureTheme.muted)
+                        Stepper("Adjust text size", value: $session.textSize, in: 8...256)
+                            .labelsHidden()
+                            .accessibilityValue("\(session.textSize) pixels")
                     }
+                    MarkupFontControl(selection: $session.textFont)
+                    MarkupColorControl(selection: $session.textColor)
+                    Toggle("Background", isOn: $session.textBackground)
+                        .toggleStyle(.checkbox)
+                        .help("Show a background behind the text")
                 }
+                Button("Delete mark", systemImage: "trash", action: session.deleteSelected)
+                    .labelStyle(.iconOnly)
+                    .disabled(session.selectedMark == nil || session.draft != nil)
                 Button("Undo", action: session.undo).disabled(!session.canUndo)
                 Button("Cancel", role: .cancel, action: cancel)
                     .keyboardShortcut(.cancelAction)
@@ -415,7 +558,6 @@ struct InlineMarkupBar: View {
         .overlay {
             RoundedRectangle(cornerRadius: 12).strokeBorder(CaptureTheme.border).allowsHitTesting(false)
         }
-        .onChange(of: session.kind) { _, _ in session.finishText() }
     }
 }
 
@@ -525,7 +667,13 @@ private struct MarkupColorControl: View {
 struct MarkupCanvas: View {
     let session: MarkupSession
     let pixels: CGSize
+    private enum DragAction {
+        case move(ImageMark)
+        case draw(MarkKind)
+    }
+
     @State private var pending: ImageMark?
+    @State private var dragAction: DragAction?
     @State private var hoveredBox: ImageMark?
     @State private var activeSide: BoxSide?
 
@@ -534,6 +682,9 @@ struct MarkupCanvas: View {
             let size = layout.size
             drawingSurface(in: size)
                 .overlay(alignment: .topLeading) {
+                    if session.draft == nil, let mark = pending ?? session.selectedMark {
+                        selection(for: mark, in: size)
+                    }
                     if pending == nil, let box = hoveredBox, session.marks.contains(box) {
                         connectorHandles(for: box, in: size)
                     }
@@ -541,6 +692,7 @@ struct MarkupCanvas: View {
                         OnImageTextField(session: session, imageSize: size, pixels: pixels, draft: draft)
                     }
                 }
+                .coordinateSpace(name: "markupCanvas")
                 .onContinuousHover { phase in
                     guard activeSide == nil else { return }
                     switch phase {
@@ -555,22 +707,127 @@ struct MarkupCanvas: View {
         }
     }
 
-    @ViewBuilder
     private func drawingSurface(in size: CGSize) -> some View {
-        if session.kind == .text {
-            artwork.gesture(SpatialTapGesture().onEnded { value in
-                session.addOrSelectText(at: normalized(value.location, in: size), pixels: pixels)
+        let tap = SpatialTapGesture(count: 2)
+            .onEnded { value in
+                if let mark = session.mark(at: value.location, canvas: size, pixels: pixels), mark.kind == .text {
+                    session.editText(mark, pixels: pixels)
+                } else {
+                    select(at: value.location, in: size)
+                }
+            }
+            .exclusively(before: SpatialTapGesture().onEnded { value in
+                select(at: value.location, in: size)
             })
-        } else {
-            artwork.highPriorityGesture(DragGesture(minimumDistance: 2)
-                .onChanged { value in pending = shape(value, in: size) }
+        return artwork
+            .highPriorityGesture(DragGesture(minimumDistance: 2)
+                .onChanged { value in
+                    if dragAction == nil {
+                        session.finishText()
+                        if !NSEvent.modifierFlags.contains(.option),
+                           let mark = session.mark(at: value.startLocation, canvas: size, pixels: pixels) {
+                            session.selectedID = mark.id
+                            dragAction = .move(mark)
+                        } else if let kind = session.kind, kind != .text {
+                            dragAction = .draw(kind)
+                        }
+                    }
+                    pending = updatedMark(for: value, in: size)
+                }
                 .onEnded { value in
-                    let mark = shape(value, in: size)
-                    session.add(mark)
-                    if mark.kind == .rectangle { hoveredBox = mark }
+                    if let mark = updatedMark(for: value, in: size) {
+                        switch dragAction {
+                        case .move:
+                            session.replace(mark)
+                            if mark.kind == .rectangle { hoveredBox = mark }
+                        case .draw:
+                            session.add(mark)
+                            if mark.kind == .rectangle { hoveredBox = mark }
+                        case nil: break
+                        }
+                    }
+                    dragAction = nil
+                    pending = nil
+                }
+                .exclusively(before: tap))
+    }
+
+    private func select(at point: CGPoint, in size: CGSize) {
+        session.finishText()
+        let mark = session.mark(at: point, canvas: size, pixels: pixels)
+        session.selectedID = mark?.id
+        if session.kind == .text, mark?.kind != .text {
+            session.addOrSelectText(at: normalized(point, in: size), pixels: pixels)
+        }
+    }
+
+    private func updatedMark(for value: DragGesture.Value, in size: CGSize) -> ImageMark? {
+        switch dragAction {
+        case .move(let mark):
+            return mark.moved(by: value.translation, canvas: size, pixels: pixels)
+        case .draw(let kind):
+            return ImageMark(kind: kind, start: normalized(value.startLocation, in: size),
+                             end: normalized(value.location, in: size))
+        case nil:
+            return nil
+        }
+    }
+
+    private func selection(for mark: ImageMark, in size: CGSize) -> some View {
+        let bounds = mark.bounds(pixels: pixels, canvas: size)
+        let isLine = mark.kind == .arrow || mark.kind == .line
+        let handles: [MarkupHandle] = mark.kind == .text ? []
+            : isLine ? [.start, .end] : [.topLeft, .topRight, .bottomLeft, .bottomRight]
+        return ZStack(alignment: .topLeading) {
+            if isLine {
+                mark.displayPath(pixels: pixels, canvas: size)
+                    .stroke(CaptureTheme.accent.opacity(0.8), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .allowsHitTesting(false)
+            } else {
+                Rectangle().strokeBorder(CaptureTheme.accent, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    .frame(width: bounds.width + 4, height: bounds.height + 4)
+                    .position(x: bounds.midX, y: bounds.midY)
+                    .allowsHitTesting(false)
+            }
+            if pending == nil || resizing != nil {
+                ForEach(handles, id: \.self) { handle in
+                    resizeHandle(handle, mark: mark, size: size)
+                }
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+    }
+
+    @State private var resizing: ImageMark?
+
+    private func resizeHandle(_ handle: MarkupHandle, mark: ImageMark, size: CGSize) -> some View {
+        let point = handle.point(for: mark, canvas: size)
+        return Circle().fill(.white)
+            .overlay { Circle().strokeBorder(CaptureTheme.accent, lineWidth: 1.5) }
+            .frame(width: 8, height: 8)
+            .frame(width: 16, height: 16)
+            .contentShape(Rectangle())
+            .help("Drag to resize")
+            .position(x: point.x, y: point.y)
+            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("markupCanvas"))
+                .onChanged { value in
+                    if resizing == nil { resizing = mark }
+                    guard let resizing else { return }
+                    pending = resize(resizing, at: handle, by: value.translation, in: size)
+                }
+                .onEnded { value in
+                    if let resizing {
+                        session.replace(resize(resizing, at: handle, by: value.translation, in: size))
+                    }
+                    resizing = nil
                     pending = nil
                 })
-        }
+    }
+
+    private func resize(_ mark: ImageMark, at handle: MarkupHandle, by translation: CGSize, in size: CGSize) -> ImageMark {
+        let origin = handle.point(for: mark, canvas: size)
+        let point = CGPoint(x: origin.x + translation.width, y: origin.y + translation.height)
+        return handle.resized(mark, to: normalized(point, in: size))
     }
 
     private func connectorHandles(for box: ImageMark, in size: CGSize) -> some View {
@@ -614,7 +871,13 @@ struct MarkupCanvas: View {
                 Canvas { context, size in
                     context.withCGContext { graphics in
                         graphics.scaleBy(x: size.width / pixels.width, y: size.height / pixels.height)
-                        MarkupRenderer.draw(session.visibleMarks + (pending.map { [$0] } ?? []), in: graphics, size: pixels)
+                        let marks: [ImageMark]
+                        if let pending, resizing != nil || session.marks.contains(where: { $0.id == pending.id }) {
+                            marks = session.preview(replacing: pending)
+                        } else {
+                            marks = session.visibleMarks + (pending.map { [$0] } ?? [])
+                        }
+                        MarkupRenderer.draw(marks, in: graphics, size: pixels)
                         if let draft = session.draft {
                             MarkupRenderer.drawConnector(draft.mark, in: graphics, size: pixels)
                         }
@@ -623,11 +886,6 @@ struct MarkupCanvas: View {
                 .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
-    }
-
-    private func shape(_ value: DragGesture.Value, in size: CGSize) -> ImageMark {
-        ImageMark(kind: session.kind, start: normalized(value.startLocation, in: size),
-                  end: normalized(value.location, in: size))
     }
 
     private func normalized(_ point: CGPoint, in size: CGSize) -> CGPoint {
@@ -642,7 +900,7 @@ private struct OnImageTextField: View {
     let pixels: CGSize
     let draft: MarkupSession.TextDraft
     @FocusState private var focused: Bool
-    @State private var dragOrigin: CGPoint?
+    @State private var dragOrigin: ImageMark?
 
     var body: some View {
         let label = MarkupRenderer.textBounds(for: draft.mark, size: pixels)
@@ -663,16 +921,13 @@ private struct OnImageTextField: View {
                 .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .global)
                     .onChanged { value in
                         if dragOrigin == nil {
-                            dragOrigin = position
+                            dragOrigin = draft.mark
                             if !session.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                 session.finishText(keepSelected: true)
                             }
                         }
                         guard let dragOrigin else { return }
-                        session.moveText(to: CGPoint(
-                            x: min(1, max(0, (dragOrigin.x + value.translation.width) / max(1, imageSize.width))),
-                            y: min(1, max(0, (dragOrigin.y + value.translation.height) / max(1, imageSize.height)))
-                        ))
+                        session.moveText(to: dragOrigin.moved(by: value.translation, canvas: imageSize, pixels: pixels).start)
                     }
                     .onEnded { _ in
                         dragOrigin = nil

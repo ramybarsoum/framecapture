@@ -366,3 +366,62 @@ import Testing
         #expect(!mode.includesFrameCapture(whenFrontmost: true))
     }
 }
+
+@Test @MainActor func markupDragUsesCanvasScaleAndUpdatesConnectedArrowsInOneUndo() throws {
+    let session = MarkupSession()
+    let pixels = CGSize(width: 1600, height: 1000)
+    let canvas = CGSize(width: 800, height: 500)
+    let box = ImageMark(kind: .rectangle, start: CGPoint(x: 0.1, y: 0.2), end: CGPoint(x: 0.3, y: 0.4))
+    session.add(box)
+    session.connect(.text, to: box, side: .right, pixels: pixels)
+    session.text = "Check this"
+    session.finishText()
+    let initial = session.marks
+    #expect(session.mark(at: CGPoint(x: 160, y: 150), canvas: canvas, pixels: pixels)?.id == box.id)
+
+    let moved = box.moved(by: CGSize(width: 80, height: 50), canvas: canvas, pixels: pixels)
+    let preview = session.preview(replacing: moved)
+    #expect(session.marks == initial)
+    #expect(preview[1].connectorStart == BoxSide.right.midpoint(of: moved.rect(in: CGSize(width: 1, height: 1))))
+    session.replace(moved)
+    #expect(session.marks == preview)
+    #expect(abs(session.marks[0].start.x - 0.2) < 0.0001)
+    #expect(abs(session.marks[0].start.y - 0.3) < 0.0001)
+    #expect(session.marks[1].start == initial[1].start)
+    session.undo()
+    #expect(session.marks == initial)
+}
+
+@Test @MainActor func markupSelectsTopmostTextAndClampsDraggingToImageEdges() throws {
+    let session = MarkupSession()
+    let pixels = CGSize(width: 1200, height: 800)
+    let canvas = CGSize(width: 600, height: 400)
+    let box = ImageMark(kind: .rectangle, start: CGPoint(x: 0.1, y: 0.1), end: CGPoint(x: 0.8, y: 0.8))
+    let text = ImageMark(kind: .text, start: CGPoint(x: 0.2, y: 0.2), end: CGPoint(x: 0.2, y: 0.2),
+                         text: "Drag me")
+    session.add(box)
+    session.add(text)
+    let hit = try #require(session.mark(at: CGPoint(x: 125, y: 85), canvas: canvas, pixels: pixels))
+    #expect(hit.id == text.id)
+    let moved = hit.moved(by: CGSize(width: 900, height: 900), canvas: canvas, pixels: pixels)
+    session.replace(moved)
+    let bounds = MarkupRenderer.textBounds(for: moved, size: pixels)
+    #expect(abs(bounds.maxX - pixels.width) < 0.0001)
+    #expect(abs(bounds.maxY - pixels.height) < 0.0001)
+    #expect(session.marks.count == 2)
+    session.undo()
+    #expect(session.marks == [box, text])
+}
+
+@Test @MainActor func markupArrowHitTestingFollowsTheShaftAndResizeKeepsOppositeCorner() throws {
+    let session = MarkupSession()
+    let canvas = CGSize(width: 500, height: 400)
+    let arrow = ImageMark(kind: .arrow, start: CGPoint(x: 0.2, y: 0.25), end: CGPoint(x: 0.8, y: 0.75))
+    session.add(arrow)
+    #expect(session.mark(at: CGPoint(x: 250, y: 200), canvas: canvas, pixels: canvas)?.id == arrow.id)
+    #expect(session.mark(at: CGPoint(x: 110, y: 290), canvas: canvas, pixels: canvas) == nil)
+    let resized = MarkupHandle.start.resized(arrow, to: CGPoint(x: 0.1, y: 0.1))
+    #expect(resized.id == arrow.id)
+    #expect(resized.start == CGPoint(x: 0.1, y: 0.1))
+    #expect(resized.end == arrow.end)
+}
