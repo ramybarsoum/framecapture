@@ -101,7 +101,7 @@ test("the catalog uses RBrain branding and links to the rBug package and install
     assert.match(response.headers.get("content-security-policy"), /img-src[^;]+https:\/\/rbrain\.ai/);
     assert.match(html, /github\.com\/ramybarsoum\/rCapture/);
     assert.match(html, /<h2>rBug<\/h2>/);
-    assert.match(html, /href="https:\/\/github\.com\/ramybarsoum\/rBug\/releases\/download\/v0\.2\.0\/rbug-0\.2\.0\.tgz">Download npm package/);
+    assert.match(html, /href="https:\/\/github\.com\/ramybarsoum\/rBug\/releases\/latest\/download\/rbug\.tgz">Download npm package/);
     assert.match(html, /href="https:\/\/github\.com\/ramybarsoum\/rBug#install">Install guide/);
     assert.doesNotMatch(html, /Release pending/);
     assert.doesNotMatch(html, /github\.com\/ramybarsoum\/bug-app/);
