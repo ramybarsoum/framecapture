@@ -4,7 +4,7 @@ import worker from "./worker.mjs";
 
 const product = "https://framecapture.rbrain.ai";
 const catalog = "https://apps.rbrain.ai/catalog";
-const fixtures = new Map([["FrameCapture-icon.png", "icon"]]);
+const fixtures = new Map([["branding/rCapture-mark-v1.png", "rC mark"], ["branding/rBug-mark-v1.png", "rB mark"]]);
 const get = async key => fixtures.has(key) ? { size: fixtures.get(key).length, body: fixtures.get(key) } : null;
 const env = { DOWNLOADS: { get, head: get } };
 const request = (url, method = "GET") => worker.fetch(new Request(url, { method }), env);
@@ -100,11 +100,24 @@ test("the catalog uses RBrain branding and links to the rBug package and install
     assert.match(html, /<img src="https:\/\/rbrain\.ai\/favicon\.svg" alt="">rBrain Apps/);
     assert.match(response.headers.get("content-security-policy"), /img-src[^;]+https:\/\/rbrain\.ai/);
     assert.match(html, /github\.com\/ramybarsoum\/rCapture/);
-    assert.match(html, /<h2>rBug<\/h2>/);
+    assert.match(html, /<img src="https:\/\/framecapture\.rbrain\.ai\/rbug-icon\.png" alt=""><h2>rBug<\/h2>/);
     assert.match(html, /href="https:\/\/github\.com\/ramybarsoum\/rBug\/releases\/latest\/download\/rbug\.tgz">Download npm package/);
     assert.match(html, /href="https:\/\/github\.com\/ramybarsoum\/rBug#install">Install guide/);
     assert.doesNotMatch(html, /Release pending/);
     assert.doesNotMatch(html, /github\.com\/ramybarsoum\/bug-app/);
     const productPage = await (await request(product)).text();
     assert.match(productPage, /rel="icon" href="https:\/\/framecapture\.rbrain\.ai\/icon\.png"/);
+});
+
+test("the product host serves both rBrain family marks", async () => {
+    for (const [path, mark] of [["/icon.png", "rC mark"], ["/rbug-icon.png", "rB mark"]]) {
+        const page = await request(product + path);
+        assert.equal(page.status, 200);
+        assert.equal(page.headers.get("content-type"), "image/png");
+        assert.equal(await page.text(), mark);
+        const head = await request(product + path, "HEAD");
+        assert.equal(head.headers.get("content-length"), String(mark.length));
+        assert.equal(await head.text(), "");
+        assert.equal((await request("https://apps.rbrain.ai" + path)).status, 404);
+    }
 });

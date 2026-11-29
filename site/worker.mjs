@@ -5,7 +5,10 @@ const rbugSource = "https://github.com/ramybarsoum/rBug";
 const rbugDownload = rbugSource + "/releases/latest/download/rbug.tgz";
 const rbrainIcon = "https://rbrain.ai/favicon.svg";
 const source = "https://github.com/ramybarsoum/rCapture";
-const image = "FrameCapture-icon.png";
+const productIcons = {
+    "/icon.png": "branding/rCapture-mark-v1.png",
+    "/rbug-icon.png": "branding/rBug-mark-v1.png"
+};
 const installer = "FrameCapture.dmg";
 const demoImages = {
     "/media/design-review-capture.webp": "design-review-capture.webp",
@@ -259,7 +262,7 @@ function catalog(ready) {
 <div class="card-heading"><img src="${productOrigin}/icon.png" alt=""><h2><a href="${productOrigin}">rCapture</a></h2></div>
 <p>Screenshots, on-device text capture, and markup for Mac.</p>${releaseActions(ready)}</article>
 <article class="card">
-<div class="card-heading"><h2>rBug</h2></div>
+<div class="card-heading"><img src="${productOrigin}/rbug-icon.png" alt=""><h2>rBug</h2></div>
 <p>A bug report button for web apps. Capture a screenshot, file an issue in Linear, and follow the report in Slack.</p>
 <div class="actions"><a class="button primary" href="${rbugDownload}">Download npm package</a><a class="button secondary" href="${rbugSource}#install">Install guide</a></div>
 </article></section></div>`, true);
@@ -288,13 +291,13 @@ export default {
         }
         const asset = productHost && Object.hasOwn(demoImages, pathname) ? demoImages[pathname] : null;
         const isInstaller = pathname === "/download";
-        const isIcon = pathname === "/icon.png";
-        if (productHost && (asset || isInstaller || isIcon)) {
-            const key = asset ?? (isIcon ? image : installer);
+        const icon = productHost && Object.hasOwn(productIcons, pathname) ? productIcons[pathname] : null;
+        if (productHost && (asset || isInstaller || icon)) {
+            const key = asset ?? icon ?? installer;
             const object = await (head ? env.DOWNLOADS.head(key) : env.DOWNLOADS.get(key));
             if (!object) return new Response(head ? null : "File is not available.", { status: 404 });
             const headers = {
-                "content-type": asset ? "image/webp" : isIcon ? "image/png" : "application/x-apple-diskimage",
+                "content-type": asset ? "image/webp" : icon ? "image/png" : "application/x-apple-diskimage",
                 "content-length": String(object.size),
                 "cache-control": isInstaller ? "public, max-age=300" : "public, max-age=3600",
                 "x-content-type-options": "nosniff"
