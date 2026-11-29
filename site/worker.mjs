@@ -251,6 +251,11 @@ function catalog(ready) {
         `<div class="wrap"><section class="catalog-intro"><h1>rBrain <em>Apps.</em></h1>
 <p class="lede">Download our apps and explore their source code.</p></section>
 <section class="catalog-grid" aria-label="rBrain apps"><article class="card">
+<div class="card-heading"><img src="${rbrainIcon}" alt=""><h2><a href="https://rbrain.ai/">rBrain</a></h2></div>
+<p>Your AI chief of staff for your calendar, inbox, bills, and agents.</p>
+<div class="actions"><a class="button primary" href="https://rbrain.ai/download/mac">Download for Mac ↓</a></div>
+<p class="release-meta">Apple Silicon</p>
+</article><article class="card">
 <div class="card-heading"><img src="${productOrigin}/icon.png" alt=""><h2><a href="${productOrigin}">rCapture</a></h2></div>
 <p>Screenshots, on-device text capture, and markup for Mac.</p>${releaseActions(ready)}</article>
 <article class="card">

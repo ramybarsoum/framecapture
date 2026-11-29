@@ -18,7 +18,7 @@ test("pending installer is clear and source is labeled as a developer build", as
         assert.match(body, /source code on GitHub requires Xcode/);
         assert.match(body, /Build from source/);
         assert.doesNotMatch(body, /Download source|archive\/refs/);
-        assert.doesNotMatch(body, /Download for Mac/);
+        assert.ok(!body.includes(`href="${product}/download"`));
     }
     assert.equal((await request(product + "/download")).status, 404);
     assert.equal((await request("https://apps.rbrain.ai/")).status, 404);
@@ -29,7 +29,7 @@ test("a published installer is downloadable from both pages", async () => {
     fixtures.set("FrameCapture.dmg", "installer");
     try {
         for (const url of [product, catalog]) {
-            assert.match(await (await request(url)).text(), /Download for Mac/);
+            assert.ok((await (await request(url)).text()).includes(`href="${product}/download">Download for Mac`));
         }
         const download = await request(product + "/download");
         assert.equal(download.headers.get("content-disposition"), 'attachment; filename="FrameCapture.dmg"');
