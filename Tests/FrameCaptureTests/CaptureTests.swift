@@ -296,7 +296,7 @@ import Testing
     let pixels = CGSize(width: 1000, height: 700)
     let box = ImageMark(kind: .rectangle, start: CGPoint(x: 0.3, y: 0.3), end: CGPoint(x: 0.55, y: 0.6))
     session.add(box)
-    session.connect(.text, to: box, side: .right, pixels: pixels)
+    session.connect(.text, to: box, side: .right, at: CGPoint(x: 0.76, y: 0.48), pixels: pixels)
     #expect(session.finishedMarks == [box])
     session.text = "Check this value"
     let oldMark = try #require(session.finishedMarks.last)
@@ -313,9 +313,11 @@ import Testing
 
 @Test func connectedBoxesFitAndRenderArrowsFromAllFourEdges() throws {
     let size = CGSize(width: 1000, height: 700)
-    let box = ImageMark(kind: .rectangle, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 1, y: 1))
+    let box = ImageMark(kind: .rectangle, start: CGPoint(x: 0.4, y: 0.4), end: CGPoint(x: 0.6, y: 0.6))
     for side in BoxSide.allCases {
-        let next = side.connectedMark(.rectangle, from: box)
+        let toward = side.direction
+        let next = side.connectedMark(.rectangle, from: box,
+                                      at: CGPoint(x: 0.5 + toward.x * 0.3, y: 0.5 + toward.y * 0.3))
         #expect(next.connectorStart == side.midpoint(of: box.rect(in: CGSize(width: 1, height: 1))))
         let bounds = next.rect(in: size)
         #expect(CGRect(origin: .zero, size: size).contains(bounds))
@@ -373,7 +375,7 @@ import Testing
     let canvas = CGSize(width: 800, height: 500)
     let box = ImageMark(kind: .rectangle, start: CGPoint(x: 0.1, y: 0.2), end: CGPoint(x: 0.3, y: 0.4))
     session.add(box)
-    session.connect(.text, to: box, side: .right, pixels: pixels)
+    session.connect(.text, to: box, side: .right, at: CGPoint(x: 0.76, y: 0.48), pixels: pixels)
     session.text = "Check this"
     session.finishText()
     let initial = session.marks
@@ -431,7 +433,7 @@ import Testing
     let session = MarkupSession()
     let box = ImageMark(kind: .rectangle, start: CGPoint(x: 0.2, y: 0.25), end: CGPoint(x: 0.6, y: 0.75))
     session.add(box)
-    session.connect(.rectangle, to: box, side: .right, pixels: canvas)
+    session.connect(.rectangle, to: box, side: .right, at: CGPoint(x: 0.85, y: 0.5), pixels: canvas)
     let original = session.marks
     let cases: [(MarkupHandle, CGPoint, CGRect)] = [
         (.top, CGPoint(x: 170, y: 100), CGRect(x: 100, y: 50, width: 200, height: 250)),
@@ -456,4 +458,49 @@ import Testing
                                            minimum: CGSize(width: 0.02, height: 0.02))
     #expect(blocked.start.x == 0.58)
     #expect(blocked.end == box.end)
+}
+
+@Test @MainActor func droppedConnectionCopiesTheBoxAndExportsACurve() throws {
+    let session = MarkupSession()
+    let pixels = CGSize(width: 1200, height: 800)
+    let box = ImageMark(kind: .rectangle, start: CGPoint(x: 0.15, y: 0.2), end: CGPoint(x: 0.35, y: 0.45))
+    let drop = CGPoint(x: 0.55, y: 0.36)
+    session.add(box)
+    session.connect(.rectangle, to: box, side: .right, at: drop, pixels: pixels)
+    let child = try #require(session.marks.last)
+    #expect(abs(child.rect(in: pixels).width - box.rect(in: pixels).width) < 0.001)
+    #expect(abs(child.rect(in: pixels).height - box.rect(in: pixels).height) < 0.001)
+    #expect(abs(child.rect(in: pixels).minX - drop.x * pixels.width) < 0.001)
+    #expect(abs(child.rect(in: pixels).midY - drop.y * pixels.height) < 0.001)
+    let path = try #require(MarkupRenderer.connectorPath(for: child, size: pixels))
+    var curves = 0
+    path.applyWithBlock { if $0.pointee.type == .addCurveToPoint { curves += 1 } }
+    #expect(curves == 1)
+    session.undo()
+    #expect(session.marks == [box])
+}
+
+@Test @MainActor func droppedTextCommentStartsTransparentAndStaysEditable() throws {
+    let session = MarkupSession()
+    let pixels = CGSize(width: 1200, height: 800)
+    let box = ImageMark(kind: .rectangle, start: CGPoint(x: 0.15, y: 0.2), end: CGPoint(x: 0.35, y: 0.45))
+    let drop = CGPoint(x: 0.55, y: 0.36)
+    session.add(box)
+    session.connect(.text, to: box, side: .right, at: drop, pixels: pixels)
+    #expect(!session.textBackground)
+    #expect(session.draft?.mark.start == drop)
+    session.text = "Review this"
+    session.textBackground = true
+    session.finishText()
+    let comment = try #require(session.marks.last)
+    #expect(comment.textBackground)
+    #expect(comment.text == "Review this")
+    #expect(comment.connectorSource == box.id)
+}
+
+@Test func markupSideHandlesUseDirectionalCursors() {
+    #expect(MarkupHandle.left.cursor === NSCursor.resizeLeftRight)
+    #expect(MarkupHandle.right.cursor === NSCursor.resizeLeftRight)
+    #expect(MarkupHandle.top.cursor === NSCursor.resizeUpDown)
+    #expect(MarkupHandle.bottom.cursor === NSCursor.resizeUpDown)
 }

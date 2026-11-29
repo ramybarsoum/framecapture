@@ -139,25 +139,49 @@ enum MarkupRenderer {
         let edge = min(bounds.width / 2 / abs(dx), bounds.height / 2 / abs(dy))
         let tip = CGPoint(x: bounds.midX - dx * edge, y: bounds.midY - dy * edge)
         guard hypot(tip.x - start.x, tip.y - start.y) > 1 else { return nil }
-        return arrowPath(from: start, to: tip, width: size.width)
+        guard let side = mark.connectorSide else { return arrowPath(from: start, to: tip, width: size.width) }
+        return curvedArrow(from: start, to: tip, side: side, width: size.width)
     }
 
     static func arrowPath(from start: CGPoint, to tip: CGPoint, width: CGFloat) -> CGPath {
         let path = CGMutablePath()
+        path.move(to: start)
+        path.addLine(to: tip)
+        addArrowhead(to: path, from: start, tip: tip, width: width)
+        return path
+    }
+
+    static func curvedArrow(from start: CGPoint, to tip: CGPoint, side: BoxSide, width: CGFloat) -> CGPath {
+        let path = CGMutablePath()
         let dx = tip.x - start.x
         let dy = tip.y - start.y
         let length = hypot(dx, dy)
-        guard length > 0 else { return path }
+        guard length > 1 else { return path }
+
+        let direction = side.direction
+        let reach = length * 0.45
+        let bow = min(length * 0.2, width * 0.026)
+        let first = CGPoint(x: start.x + direction.x * reach, y: start.y + direction.y * reach)
+        let second = CGPoint(x: tip.x - dx * 0.3 - direction.y * bow,
+                             y: tip.y - dy * 0.3 + direction.x * bow)
+        path.move(to: start)
+        path.addCurve(to: tip, control1: first, control2: second)
+        addArrowhead(to: path, from: second, tip: tip, width: width)
+        return path
+    }
+
+    private static func addArrowhead(to path: CGMutablePath, from start: CGPoint, tip: CGPoint, width: CGFloat) {
+        let dx = tip.x - start.x
+        let dy = tip.y - start.y
+        let length = hypot(dx, dy)
+        guard length > 0 else { return }
         let head = min(length * 0.5, max(9, width * 0.015))
         let unit = CGPoint(x: dx / length, y: dy / length)
         let base = CGPoint(x: tip.x - unit.x * head, y: tip.y - unit.y * head)
         let halfWidth = head * 0.48
-        path.move(to: start)
-        path.addLine(to: tip)
         path.move(to: CGPoint(x: base.x - unit.y * halfWidth, y: base.y + unit.x * halfWidth))
         path.addLine(to: tip)
         path.addLine(to: CGPoint(x: base.x + unit.y * halfWidth, y: base.y - unit.x * halfWidth))
-        return path
     }
 
     static func drawConnector(_ mark: ImageMark, in context: CGContext, size: CGSize) {
@@ -253,29 +277,34 @@ enum BoxSide: String, CaseIterable {
         }
     }
 
-    func connectedMark(_ kind: MarkKind, from box: ImageMark) -> ImageMark {
+    var direction: CGPoint {
+        switch self {
+        case .top: CGPoint(x: 0, y: -1)
+        case .right: CGPoint(x: 1, y: 0)
+        case .bottom: CGPoint(x: 0, y: 1)
+        case .left: CGPoint(x: -1, y: 0)
+        }
+    }
+
+    func connectedMark(_ kind: MarkKind, from box: ImageMark, at drop: CGPoint) -> ImageMark {
         let rect = box.rect(in: CGSize(width: 1, height: 1))
         let anchor = midpoint(of: rect)
-        let width: CGFloat = kind == .text ? 0.18 : 0.14
-        let height: CGFloat = kind == .text ? 0.075 : 0.12
-        let gap: CGFloat = 0.06
-        var x = anchor.x - width / 2
-        var y = anchor.y - height / 2
-        switch self {
-        case .top:
-            y = anchor.y >= height + gap ? anchor.y - height - gap : anchor.y + gap
-        case .right:
-            x = anchor.x + width + gap <= 1 ? anchor.x + gap : anchor.x - width - gap
-        case .bottom:
-            y = anchor.y + height + gap <= 1 ? anchor.y + gap : anchor.y - height - gap
-        case .left:
-            x = anchor.x >= width + gap ? anchor.x - width - gap : anchor.x + gap
+        if kind == .text {
+            return ImageMark(kind: .text, start: drop, end: drop, textColor: .black,
+                             textBackground: false, connectorStart: anchor,
+                             connectorSource: box.id, connectorSide: self)
         }
-        let start = CGPoint(x: min(1 - width, max(0, x)), y: min(1 - height, max(0, y)))
-        return ImageMark(kind: kind, start: start,
-                         end: CGPoint(x: start.x + width, y: start.y + height), connectorStart: anchor,
-                         connectorSource: box.id, connectorSide: self)
+        let dx = drop.x - anchor.x
+        let dy = drop.y - anchor.y
+        let horizontal = abs(dx) >= abs(dy)
+        let x = drop.x - rect.width * (horizontal ? (dx < 0 ? 1 : 0) : 0.5)
+        let y = drop.y - rect.height * (horizontal ? 0.5 : (dy < 0 ? 1 : 0))
+        let start = CGPoint(x: min(1 - rect.width, max(0, x)), y: min(1 - rect.height, max(0, y)))
+        return ImageMark(kind: .rectangle, start: start,
+                         end: CGPoint(x: start.x + rect.width, y: start.y + rect.height),
+                         connectorStart: anchor, connectorSource: box.id, connectorSide: self)
     }
+
 }
 
 enum MarkupHandle: Hashable {
@@ -284,6 +313,14 @@ enum MarkupHandle: Hashable {
 
     static let corners: [Self] = [.topLeft, .topRight, .bottomLeft, .bottomRight]
     static let edges: [Self] = [.top, .right, .bottom, .left]
+
+    var cursor: NSCursor {
+        switch self {
+        case .left, .right: .resizeLeftRight
+        case .top, .bottom: .resizeUpDown
+        default: .crosshair
+        }
+    }
 
     func point(for mark: ImageMark, canvas: CGSize) -> CGPoint {
         let rect = mark.rect(in: canvas)
@@ -375,7 +412,7 @@ final class MarkupSession {
         let pixels: CGSize
     }
 
-    var kind: MarkKind?
+    var kind: MarkKind = .rectangle
     var selectedID: UUID?
     private(set) var marks: [ImageMark] = []
     private(set) var draft: TextDraft?
@@ -519,9 +556,9 @@ final class MarkupSession {
         commit(updated)
     }
 
-    func connect(_ kind: MarkKind, to box: ImageMark, side: BoxSide, pixels: CGSize) {
+    func connect(_ kind: MarkKind, to box: ImageMark, side: BoxSide, at drop: CGPoint, pixels: CGSize) {
         finishText()
-        let mark = side.connectedMark(kind, from: box)
+        let mark = side.connectedMark(kind, from: box, at: drop)
         if kind == .text {
             self.kind = .text
             draft = TextDraft(mark: mark, index: nil, pixels: pixels)
@@ -572,8 +609,7 @@ struct InlineMarkupBar: View {
                     session.finishText()
                     session.kind = kind
                 })) {
-                    Text("Select").tag(nil as MarkKind?)
-                    ForEach(MarkKind.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                    ForEach(MarkKind.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
@@ -733,9 +769,16 @@ struct MarkupCanvas: View {
     @State private var pending: ImageMark?
     @State private var dragAction: DragAction?
     @State private var hoveredBox: ImageMark?
-    @State private var activeSide: BoxSide?
-    private let connectionOffset: CGFloat = 20
-    private let connectionButtonRadius: CGFloat = 11
+    private struct ConnectionDrag {
+        let box: ImageMark
+        let side: BoxSide
+        var end: CGPoint
+    }
+
+    @State private var connection: ConnectionDrag?
+    @State private var choosingDestination = false
+    private let connectionOffset: CGFloat = 16
+    private let connectionHitRadius: CGFloat = 8
 
     var body: some View {
         GeometryReader { layout in
@@ -745,31 +788,59 @@ struct MarkupCanvas: View {
                     if session.draft == nil, let mark = pending ?? session.selectedMark {
                         selection(for: mark, in: size)
                     }
-                    if pending == nil, let box = hoveredBox, session.marks.contains(box) {
-                        connectorHandles(for: box, in: size)
+                    if pending == nil, !choosingDestination,
+                       let box = connection?.box ?? hoveredBox ?? session.selectedMark,
+                       box.kind == .rectangle, session.marks.contains(box) {
+                        connectorDots(for: box, in: size)
+                    }
+                    if choosingDestination, let connection {
+                        destinationChoices(for: connection, in: size)
                     }
                     if let draft = session.draft {
                         OnImageTextField(session: session, imageSize: size, pixels: pixels, draft: draft)
                     }
                 }
+                .coordinateSpace(name: "markupCanvas")
                 .onContinuousHover { phase in
-                    guard activeSide == nil else { return }
                     switch phase {
                     case .active(let point):
-                        let reach = connectionOffset + connectionButtonRadius
+                        updateCursor(at: point, in: size)
+                        guard connection == nil else { return }
+                        let reach = connectionOffset + connectionHitRadius
                         hoveredBox = session.marks.last { mark in
                             mark.kind == .rectangle && mark.rect(in: size).insetBy(dx: -reach, dy: -reach).contains(point)
                         }
                     case .ended:
-                        hoveredBox = nil
+                        if dragAction == nil && connection == nil { NSCursor.arrow.set() }
+                        if connection == nil { hoveredBox = nil }
                     }
                 }
+                .onDisappear { NSCursor.arrow.set() }
         }
+    }
+
+    private func updateCursor(at point: CGPoint, in size: CGSize) {
+        if case .resize(_, let handle) = dragAction {
+            handle.cursor.set()
+        } else if connection != nil && !choosingDestination {
+            NSCursor.crosshair.set()
+        } else if let handle = session.selectedMark?.resizeHandle(at: point, in: size),
+                  !NSEvent.modifierFlags.contains(.option) {
+            handle.cursor.set()
+        } else {
+            NSCursor.arrow.set()
+        }
+    }
+
+    private func dismissConnection() {
+        connection = nil
+        choosingDestination = false
     }
 
     private func drawingSurface(in size: CGSize) -> some View {
         let tap = SpatialTapGesture(count: 2)
             .onEnded { value in
+                dismissConnection()
                 if let mark = session.mark(at: value.location, canvas: size, pixels: pixels), mark.kind == .text {
                     session.editText(mark, pixels: pixels)
                 } else {
@@ -783,17 +854,19 @@ struct MarkupCanvas: View {
             .highPriorityGesture(DragGesture(minimumDistance: 2)
                 .onChanged { value in
                     if dragAction == nil {
+                        dismissConnection()
                         session.finishText()
-                        let drawingOverMark = NSEvent.modifierFlags.contains(.option) && session.kind != nil
+                        let drawingOverMark = NSEvent.modifierFlags.contains(.option)
                         if !drawingOverMark, let selection = session.selectedMark,
                            let handle = selection.resizeHandle(at: value.startLocation, in: size) {
                             dragAction = .resize(selection, handle)
+                            handle.cursor.set()
                         } else if !drawingOverMark,
                                   let mark = session.mark(at: value.startLocation, canvas: size, pixels: pixels) {
                             session.selectedID = mark.id
                             dragAction = .move(mark)
-                        } else if let kind = session.kind, kind != .text {
-                            dragAction = .draw(kind)
+                        } else if session.kind != .text {
+                            dragAction = .draw(session.kind)
                         }
                     }
                     pending = updatedMark(for: value, in: size)
@@ -817,6 +890,7 @@ struct MarkupCanvas: View {
     }
 
     private func select(at point: CGPoint, in size: CGSize) {
+        dismissConnection()
         session.finishText()
         let mark = session.mark(at: point, canvas: size, pixels: pixels)
         if session.kind == .text, mark == nil || NSEvent.modifierFlags.contains(.option) {
@@ -824,6 +898,7 @@ struct MarkupCanvas: View {
         } else {
             session.selectedID = mark?.id
         }
+        updateCursor(at: point, in: size)
     }
 
     private func updatedMark(for value: DragGesture.Value, in size: CGSize) -> ImageMark? {
@@ -869,41 +944,64 @@ struct MarkupCanvas: View {
         .allowsHitTesting(false)
     }
 
-    private func connectorHandles(for box: ImageMark, in size: CGSize) -> some View {
+    private func connectorDots(for box: ImageMark, in size: CGSize) -> some View {
         let rect = box.rect(in: size)
+        let strokeWidth = max(2, pixels.width * 0.004) * size.width / pixels.width
         return ForEach(BoxSide.allCases, id: \.self) { side in
-            let anchor = connectionButtonPosition(for: side, rect: rect, canvas: size)
-            let shown = Binding(get: { activeSide == side }, set: { if !$0 { activeSide = nil } })
-            Button { activeSide = side } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 11, weight: .semibold))
-                    .frame(width: connectionButtonRadius * 2, height: connectionButtonRadius * 2)
-                    .foregroundStyle(.white)
-                    .background(CaptureTheme.accent, in: Circle())
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .help("Add a connected comment or box")
-            .accessibilityLabel("Add connection from \(side.rawValue) side")
-            .popover(isPresented: shown) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Button("Text Comment", systemImage: "text.bubble") { connect(.text, box: box, side: side) }
-                    Button("Box", systemImage: "rectangle") { connect(.rectangle, box: box, side: side) }
-                }
-                .padding(10)
-            }
-            .position(anchor)
+            let anchor = connectionDotPosition(for: side, rect: rect, canvas: size)
+            Circle()
+                .fill(CaptureTheme.accent)
+                .frame(width: max(5, strokeWidth + 2), height: max(5, strokeWidth + 2))
+                .frame(width: connectionHitRadius * 2, height: connectionHitRadius * 2)
+                .contentShape(Rectangle())
+                .accessibilityLabel("Drag a connection from the \(side.rawValue) side")
+                .help("Drag to connect a box or text comment")
+                .position(anchor)
+                .gesture(DragGesture(minimumDistance: 3, coordinateSpace: .named("markupCanvas"))
+                    .onChanged { value in
+                        connection = ConnectionDrag(box: box, side: side, end: normalized(value.location, in: size))
+                        NSCursor.crosshair.set()
+                    }
+                    .onEnded { value in
+                        connection = ConnectionDrag(box: box, side: side, end: normalized(value.location, in: size))
+                        connectionDragEnded(at: anchor, location: value.location)
+                        NSCursor.arrow.set()
+                    })
         }
     }
 
-    private func connectionButtonPosition(for side: BoxSide, rect: CGRect, canvas: CGSize) -> CGPoint {
+    private func connectionDragEnded(at anchor: CGPoint, location: CGPoint) {
+        if hypot(location.x - anchor.x, location.y - anchor.y) < 10 {
+            dismissConnection()
+        } else {
+            choosingDestination = true
+        }
+    }
+
+    private func destinationChoices(for connection: ConnectionDrag, in size: CGSize) -> some View {
+        let point = CGPoint(x: connection.end.x * size.width, y: connection.end.y * size.height)
+        return HStack(spacing: 6) {
+            Button("Box", systemImage: "rectangle") { finishConnection(.rectangle, from: connection) }
+            Button("Text Comment", systemImage: "text.bubble") { finishConnection(.text, from: connection) }
+        }
+        .buttonStyle(.bordered)
+        .padding(6)
+        .background(CaptureTheme.surface, in: RoundedRectangle(cornerRadius: 8))
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(CaptureTheme.border).allowsHitTesting(false) }
+        .shadow(color: .black.opacity(0.14), radius: 5, y: 2)
+        .fixedSize()
+        .position(x: min(max(104, point.x), max(104, size.width - 104)),
+                  y: point.y + 30 < size.height - 16 ? point.y + 30 : max(16, point.y - 30))
+    }
+
+    private func connectionDotPosition(for side: BoxSide, rect: CGRect, canvas: CGSize) -> CGPoint {
         let anchor = side.midpoint(of: rect)
         func offset(_ coordinate: CGFloat, toward: CGFloat, length: CGFloat) -> CGFloat {
-            let limit = max(connectionButtonRadius, length - connectionButtonRadius)
+            let limit = max(connectionHitRadius, length - connectionHitRadius)
             let outside = coordinate + toward * connectionOffset
-            let position = (connectionButtonRadius...limit).contains(outside)
+            let position = (connectionHitRadius...limit).contains(outside)
                 ? outside : coordinate - toward * connectionOffset
-            return min(max(connectionButtonRadius, position), limit)
+            return min(max(connectionHitRadius, position), limit)
         }
         switch side {
         case .top: return CGPoint(x: anchor.x, y: offset(anchor.y, toward: -1, length: canvas.height))
@@ -913,9 +1011,10 @@ struct MarkupCanvas: View {
         }
     }
 
-    private func connect(_ kind: MarkKind, box: ImageMark, side: BoxSide) {
-        session.connect(kind, to: box, side: side, pixels: pixels)
-        activeSide = nil
+    private func finishConnection(_ kind: MarkKind, from connection: ConnectionDrag) {
+        guard session.marks.contains(connection.box) else { dismissConnection(); return }
+        session.connect(kind, to: connection.box, side: connection.side, at: connection.end, pixels: pixels)
+        dismissConnection()
         hoveredBox = nil
     }
 
@@ -935,6 +1034,17 @@ struct MarkupCanvas: View {
                         MarkupRenderer.draw(marks, in: graphics, size: pixels)
                         if let draft = session.draft {
                             MarkupRenderer.drawConnector(draft.mark, in: graphics, size: pixels)
+                        }
+                        if let connection {
+                            let origin = connection.side.midpoint(of: connection.box.rect(in: pixels))
+                            let tip = CGPoint(x: connection.end.x * pixels.width, y: connection.end.y * pixels.height)
+                            let path = MarkupRenderer.curvedArrow(from: origin, to: tip, side: connection.side, width: pixels.width)
+                            graphics.setStrokeColor(NSColor(CaptureTheme.accent).cgColor)
+                            graphics.setLineWidth(max(2, pixels.width * 0.004))
+                            graphics.setLineCap(.round)
+                            graphics.setLineJoin(.round)
+                            graphics.addPath(path)
+                            graphics.strokePath()
                         }
                     }
                 }
