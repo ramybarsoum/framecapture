@@ -1,6 +1,8 @@
 const productOrigin = "https://framecapture.rbrain.ai";
 const mainProductURL = "https://rbrain.ai/framecapture";
 const catalogOrigin = "https://apps.rbrain.ai/catalog";
+const rbugSource = "https://github.com/ramybarsoum/rBug";
+const rbugDownload = rbugSource + "/releases/download/v0.2.0/rbug-0.2.0.tgz";
 const rbrainIcon = "https://rbrain.ai/favicon.svg";
 const source = "https://github.com/ramybarsoum/rCapture";
 const image = "FrameCapture-icon.png";
@@ -254,7 +256,7 @@ function catalog(ready) {
 <article class="card">
 <div class="card-heading"><h2>rBug</h2></div>
 <p>A bug report button for web apps. Capture a screenshot, file an issue in Linear, and follow the report in Slack.</p>
-<div class="actions"><span class="status">Release pending</span></div>
+<div class="actions"><a class="button primary" href="${rbugDownload}">Download npm package</a><a class="button secondary" href="${rbugSource}#install">Install guide</a></div>
 </article></section></div>`, true);
 }
 

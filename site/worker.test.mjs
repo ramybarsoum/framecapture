@@ -93,15 +93,17 @@ test("RBrain serves the product subpage without claiming sibling or homepage pat
     }
 });
 
-test("the catalog uses RBrain branding and gives rBug a pending release card", async () => {
+test("the catalog uses RBrain branding and links to the rBug package and install guide", async () => {
     const response = await request(catalog);
     const html = await response.text();
     assert.match(html, /rel="icon" href="https:\/\/rbrain\.ai\/favicon\.svg"/);
     assert.match(html, /<img src="https:\/\/rbrain\.ai\/favicon\.svg" alt="">rBrain Apps/);
     assert.match(response.headers.get("content-security-policy"), /img-src[^;]+https:\/\/rbrain\.ai/);
     assert.match(html, /github\.com\/ramybarsoum\/rCapture/);
-    assert.doesNotMatch(html, /github\.com\/ramybarsoum\/rBug/i);
-    assert.match(html, /<h2>rBug<\/h2>[\s\S]*Release pending/);
+    assert.match(html, /<h2>rBug<\/h2>/);
+    assert.match(html, /href="https:\/\/github\.com\/ramybarsoum\/rBug\/releases\/download\/v0\.2\.0\/rbug-0\.2\.0\.tgz">Download npm package/);
+    assert.match(html, /href="https:\/\/github\.com\/ramybarsoum\/rBug#install">Install guide/);
+    assert.doesNotMatch(html, /Release pending/);
     assert.doesNotMatch(html, /github\.com\/ramybarsoum\/bug-app/);
     const productPage = await (await request(product)).text();
     assert.match(productPage, /rel="icon" href="https:\/\/framecapture\.rbrain\.ai\/icon\.png"/);
