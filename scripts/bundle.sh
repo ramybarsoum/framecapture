@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 swift build
 bin="$(swift build --show-bin-path)"
-app=".build/FrameCapture.app"
+app=".build/rCapture.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT

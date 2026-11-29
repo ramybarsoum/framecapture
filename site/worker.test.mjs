@@ -18,7 +18,7 @@ test("pending installer is clear and source is labeled as a developer build", as
         assert.match(body, /source code on GitHub requires Xcode/);
         assert.match(body, /Build from source/);
         assert.doesNotMatch(body, /Download source|archive\/refs/);
-        assert.ok(!body.includes(`href="${product}/download"`));
+        assert.ok(!body.includes(`href="${product}/rCapture.dmg"`));
     }
     assert.equal((await request(product + "/download")).status, 404);
     assert.equal((await request("https://apps.rbrain.ai/")).status, 404);
@@ -26,17 +26,21 @@ test("pending installer is clear and source is labeled as a developer build", as
 });
 
 test("a published installer is downloadable from both pages", async () => {
-    fixtures.set("FrameCapture.dmg", "installer");
+    fixtures.set("rCapture.dmg", "installer");
     try {
         for (const url of [product, catalog]) {
-            assert.ok((await (await request(url)).text()).includes(`href="${product}/download">Download for Mac`));
+            assert.ok((await (await request(url)).text()).includes(`href="${product}/rCapture.dmg">Download for Mac`));
         }
-        const download = await request(product + "/download");
-        assert.equal(download.headers.get("content-disposition"), 'attachment; filename="FrameCapture.dmg"');
-        assert.equal(await download.text(), "installer");
-        assert.equal(await (await request(product + "/download", "HEAD")).text(), "");
+        for (const path of ["/rCapture.dmg", "/download"]) {
+            const download = await request(product + path);
+            assert.equal(download.headers.get("content-disposition"), 'attachment; filename="rCapture.dmg"');
+            assert.equal(await download.text(), "installer");
+            const head = await request(product + path, "HEAD");
+            assert.equal(head.headers.get("content-disposition"), 'attachment; filename="rCapture.dmg"');
+            assert.equal(await head.text(), "");
+        }
     } finally {
-        fixtures.delete("FrameCapture.dmg");
+        fixtures.delete("rCapture.dmg");
     }
 });
 
@@ -59,23 +63,25 @@ test("public demo assets are allowlisted to the product host and support HEAD", 
 
 test("software update feed and immutable archives are served only on the product host", async () => {
     const feed = "updates/appcast.xml";
-    const archive = "updates/FrameCapture-0.1.7-20.dmg";
+    const archives = ["updates/FrameCapture-0.1.7-20.dmg", "updates/rCapture-0.1.10-24.dmg"];
     fixtures.set(feed, "<rss/>");
-    fixtures.set(archive, "signed release");
+    for (const archive of archives) fixtures.set(archive, "signed release");
     try {
         const appcast = await request(product + "/" + feed);
         assert.match(appcast.headers.get("content-type"), /application\/rss\+xml/);
         assert.equal(appcast.headers.get("cache-control"), "no-cache");
         assert.equal(await appcast.text(), "<rss/>");
-        const update = await request(product + "/" + archive);
-        assert.match(update.headers.get("cache-control"), /immutable/);
-        assert.equal(await update.text(), "signed release");
-        assert.equal(await (await request(product + "/" + archive, "HEAD")).text(), "");
-        assert.equal((await request("https://apps.rbrain.ai/" + archive)).status, 404);
+        for (const archive of archives) {
+            const update = await request(product + "/" + archive);
+            assert.match(update.headers.get("cache-control"), /immutable/);
+            assert.equal(await update.text(), "signed release");
+            assert.equal(await (await request(product + "/" + archive, "HEAD")).text(), "");
+            assert.equal((await request("https://apps.rbrain.ai/" + archive)).status, 404);
+        }
         assert.equal((await request(product + "/updates/other.dmg")).status, 404);
     } finally {
         fixtures.delete(feed);
-        fixtures.delete(archive);
+        for (const archive of archives) fixtures.delete(archive);
     }
 });
 

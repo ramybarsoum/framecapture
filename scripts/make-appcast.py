@@ -28,7 +28,7 @@ def main():
     build = info["CFBundleVersion"]
     if not re.fullmatch(r"\d+\.\d+\.\d+", version) or not re.fullmatch(r"\d+", build):
         parser.error("Expected a three-part marketing version and a numeric build number")
-    if args.archive.name != f"FrameCapture-{version}-{build}.dmg":
+    if args.archive.name != f"rCapture-{version}-{build}.dmg":
         parser.error("Archive filename must match the version and build in Info.plist")
 
     rss = ET.Element("rss", {"version": "2.0"})

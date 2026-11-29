@@ -11,7 +11,7 @@ const productIcons = {
     "/icon.png": "branding/rCapture-mark-v1.png",
     "/rbug-icon.png": "branding/rBug-mark-v1.png"
 };
-const installer = "FrameCapture.dmg";
+const installer = "rCapture.dmg";
 const demoImages = {
     "/media/design-review-capture.webp": "design-review-capture.webp",
     "/media/design-review-markup.webp": "design-review-markup.webp",
@@ -179,7 +179,7 @@ ${catalog ? '<a href="https://rbrain.ai/">rBrain</a>' : `<span>rCapture by <a hr
 
 function releaseActions(ready) {
     return ready
-        ? `<div class="actions"><a class="button primary" href="${productOrigin}/download">Download for Mac ↓</a><a class="button secondary" href="${source}">Source on GitHub</a></div>
+        ? `<div class="actions"><a class="button primary" href="${productOrigin}/${installer}">Download for Mac ↓</a><a class="button secondary" href="${source}">Source on GitHub</a></div>
 <p class="release-meta">macOS 14 or later · Apple Silicon and Intel · Free</p>`
         : `<div class="actions"><span class="status">Mac installer pending</span><a class="button secondary" href="${source}#build-locally">Build from source</a></div>
 <p class="release-status">The source code on GitHub requires Xcode to build. The Mac installer is awaiting Apple notarization.</p>`;
@@ -277,7 +277,7 @@ export default {
         const head = request.method === "HEAD";
         const productHost = hostname === "framecapture.rbrain.ai" || hostname.endsWith(".workers.dev");
         const isAppcast = pathname === "/updates/appcast.xml";
-        const isUpdate = /^\/updates\/FrameCapture-\d+\.\d+\.\d+-\d+\.dmg$/.test(pathname);
+        const isUpdate = /^\/updates\/(?:FrameCapture|rCapture)-\d+\.\d+\.\d+-\d+\.dmg$/.test(pathname);
         if (productHost && (isAppcast || isUpdate)) {
             const key = pathname.slice(1);
             const object = await (head ? env.DOWNLOADS.head(key) : env.DOWNLOADS.get(key));
@@ -292,7 +292,7 @@ export default {
             });
         }
         const asset = productHost && Object.hasOwn(demoImages, pathname) ? demoImages[pathname] : null;
-        const isInstaller = pathname === "/download";
+        const isInstaller = pathname === `/${installer}` || pathname === "/download";
         const icon = productHost && Object.hasOwn(productIcons, pathname) ? productIcons[pathname] : null;
         if (productHost && (asset || isInstaller || icon)) {
             const key = asset ?? icon ?? installer;
@@ -304,7 +304,7 @@ export default {
                 "cache-control": isInstaller ? "public, max-age=300" : "public, max-age=3600",
                 "x-content-type-options": "nosniff"
             };
-            if (isInstaller) headers["content-disposition"] = 'attachment; filename="FrameCapture.dmg"';
+            if (isInstaller) headers["content-disposition"] = `attachment; filename="${installer}"`;
             return new Response(head ? null : object.body, { headers });
         }
         const isCatalog = ["/catalog", "/catalog/"].includes(pathname) && (hostname === "apps.rbrain.ai" || productHost);

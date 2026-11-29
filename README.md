@@ -29,7 +29,12 @@ two entries under System Settings → Keyboard → Keyboard Shortcuts → Screen
 
 The [rCapture site](https://framecapture.rbrain.ai/) shows the current
 installer status. When the Mac installer is available, open the downloaded
-`FrameCapture.dmg` and drag the app to Applications. A GitHub source ZIP contains code that requires the build steps below.
+`rCapture.dmg` and drag `rCapture.app` to Applications. A GitHub source ZIP contains code that requires the build steps below.
+
+If you installed an earlier version, Sparkle updates the app in its existing
+location. To show rCapture in Applications, quit the app and rename
+`FrameCapture.app` to `rCapture.app` in Finder. Your captures and settings
+stay with the same app.
 
 ## Build locally
 
@@ -39,10 +44,10 @@ the extracted `rCapture-main` folder, then run:
 ```sh
 swift test
 ./scripts/bundle.sh
-open .build/FrameCapture.app
+open .build/rCapture.app
 ```
 
-To keep the local build, copy `.build/FrameCapture.app` into Applications.
+To keep the local build, copy `.build/rCapture.app` into Applications.
 The development bundle is signed ad hoc unless a local signing identity is
 provided. Follow macOS’s capture picker and permission prompts.
 
@@ -77,10 +82,10 @@ Sign the embedded framework, helpers and app with `scripts/sign-bundle.sh`
 using `FRAMECAPTURE_DISTRIBUTION=1` and the authorized Developer ID. Sign and
 notarize the disk image, then staple and validate it before generating the feed.
 
-1. Name the verified archive `FrameCapture-<version>-<build>.dmg`.
+1. Name the verified archive `rCapture-<version>-<build>.dmg`.
 2. Use Sparkle's `sign_update -p` to obtain its public signature. Supply the
    private signing key securely through `--ed-key-file -`.
-3. Run `python3 scripts/make-appcast.py FrameCapture.app ARCHIVE SIGNATURE appcast.xml`.
+3. Run `python3 scripts/make-appcast.py rCapture.app ARCHIVE SIGNATURE appcast.xml`.
    Sign that XML with Sparkle's `sign_update` and verify both signatures.
 4. Publish the versioned archive first and then the signed `appcast.xml` under
    `updates/` in the release bucket. Do not overwrite a published versioned
