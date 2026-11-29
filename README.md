@@ -1,3 +1,5 @@
+<img src="assets/FrameCapture.png" alt="rCapture icon" width="96" height="96">
+
 # rCapture
 
 A local-first screenshot, text capture, and markup app for macOS 14 or later.
@@ -20,20 +22,19 @@ quit and reopen it. If the app is missing, use the + button to add it from
 Applications. Window capture uses Apple’s window picker.
 
 rCapture must be running to use the shortcuts. macOS assigns 3 and 4 to its
-own screenshot tools by default. To use FrameCapture's bindings, disable those
+own screenshot tools by default. To use rCapture’s bindings, disable those
 two entries under System Settings → Keyboard → Keyboard Shortcuts → Screenshots.
 
 ## Install on a Mac
 
 The [rCapture site](https://framecapture.rbrain.ai/) shows the current
 installer status. When the Mac installer is available, open the downloaded
-`FrameCapture.dmg` and drag the app to Applications. The current installer lists it as FrameCapture. A GitHub source ZIP
-contains code that requires the build steps below.
+`FrameCapture.dmg` and drag the app to Applications. A GitHub source ZIP contains code that requires the build steps below.
 
 ## Build locally
 
 Install Xcode and its command line tools. Open Terminal in your checkout or
-the extracted `framecapture-main` folder, then run:
+the extracted `rCapture-main` folder, then run:
 
 ```sh
 swift test

@@ -5,7 +5,9 @@ const rbugSource = "https://github.com/ramybarsoum/rBug";
 const rbugDownload = rbugSource + "/releases/latest/download/rbug.tgz";
 const rbrainIcon = "https://rbrain.ai/favicon.svg";
 const source = "https://github.com/ramybarsoum/rCapture";
+const captureIcon = productOrigin + "/rcapture-icon.png";
 const productIcons = {
+    "/rcapture-icon.png": "branding/rCapture-mark-v1.png",
     "/icon.png": "branding/rCapture-mark-v1.png",
     "/rbug-icon.png": "branding/rBug-mark-v1.png"
 };
@@ -159,7 +161,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 `;
 
 function document(title, description, body, catalog = false, productURL = productOrigin) {
-    const icon = catalog ? rbrainIcon : productOrigin + "/icon.png";
+    const icon = catalog ? rbrainIcon : captureIcon;
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="description" content="${description}">
@@ -235,7 +237,7 @@ function product(ready, productURL) {
 </div></section>
 <section class="story setup" id="setup"><div class="wrap">
 <p class="eyebrow">Get started</p><h2>Set up once. Capture anytime.</h2>
-<ol class="steps"><li class="card"><h3>Install the Mac app</h3><p>Open the disk image and drag the app into Applications. The current installer lists it as FrameCapture. It runs on Apple Silicon and Intel Macs with macOS 14 or later.</p></li>
+<ol class="steps"><li class="card"><h3>Install the Mac app</h3><p>Open the disk image and drag the app into Applications. It runs on Apple Silicon and Intel Macs with macOS 14 or later.</p></li>
 <li class="card"><h3>Allow screen capture</h3><p>Enable rCapture under Privacy &amp; Security → Screen &amp; System Audio Recording, then quit and reopen the app.</p></li>
 <li class="card"><h3>Give rCapture the keys</h3><p>In Keyboard → Keyboard Shortcuts → Screenshots, disable the two macOS shortcuts using ⌘⇧3 and ⌘⇧4. Then reopen rCapture.</p></li></ol>
 </div></section>
@@ -259,7 +261,7 @@ function catalog(ready) {
 <div class="actions"><a class="button primary" href="https://rbrain.ai/download/mac">Download for Mac ↓</a></div>
 <p class="release-meta">Apple Silicon</p>
 </article><article class="card">
-<div class="card-heading"><img src="${productOrigin}/icon.png" alt=""><h2><a href="${productOrigin}">rCapture</a></h2></div>
+<div class="card-heading"><img src="${captureIcon}" alt=""><h2><a href="${productOrigin}">rCapture</a></h2></div>
 <p>Screenshots, on-device text capture, and markup for Mac.</p>${releaseActions(ready)}</article>
 <article class="card">
 <div class="card-heading"><img src="${productOrigin}/rbug-icon.png" alt=""><h2>rBug</h2></div>

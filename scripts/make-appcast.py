@@ -33,12 +33,12 @@ def main():
 
     rss = ET.Element("rss", {"version": "2.0"})
     channel = ET.SubElement(rss, "channel")
-    ET.SubElement(channel, "title").text = "FrameCapture Updates"
+    ET.SubElement(channel, "title").text = "rCapture Updates"
     ET.SubElement(channel, "link").text = ORIGIN
-    ET.SubElement(channel, "description").text = "Signed updates for FrameCapture."
+    ET.SubElement(channel, "description").text = "Signed updates for rCapture."
     ET.SubElement(channel, f"{{{SPARKLE}}}bundleIdentifier").text = info["CFBundleIdentifier"]
     item = ET.SubElement(channel, "item")
-    ET.SubElement(item, "title").text = f"FrameCapture {version}"
+    ET.SubElement(item, "title").text = f"rCapture {version}"
     ET.SubElement(item, "pubDate").text = email.utils.formatdate(usegmt=True)
     ET.SubElement(item, f"{{{SPARKLE}}}version").text = build
     ET.SubElement(item, f"{{{SPARKLE}}}shortVersionString").text = version

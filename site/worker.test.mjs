@@ -106,11 +106,12 @@ test("the catalog uses RBrain branding and links to the rBug package and install
     assert.doesNotMatch(html, /Release pending/);
     assert.doesNotMatch(html, /github\.com\/ramybarsoum\/bug-app/);
     const productPage = await (await request(product)).text();
-    assert.match(productPage, /rel="icon" href="https:\/\/framecapture\.rbrain\.ai\/icon\.png"/);
+    assert.match(productPage, /rel="icon" href="https:\/\/framecapture\.rbrain\.ai\/rcapture-icon\.png"/);
+    assert.match(html, /<img src="https:\/\/framecapture\.rbrain\.ai\/rcapture-icon\.png" alt=""><h2>/);
 });
 
 test("the product host serves both rBrain family marks", async () => {
-    for (const [path, mark] of [["/icon.png", "rC mark"], ["/rbug-icon.png", "rB mark"]]) {
+    for (const [path, mark] of [["/rcapture-icon.png", "rC mark"], ["/icon.png", "rC mark"], ["/rbug-icon.png", "rB mark"]]) {
         const page = await request(product + path);
         assert.equal(page.status, 200);
         assert.equal(page.headers.get("content-type"), "image/png");
