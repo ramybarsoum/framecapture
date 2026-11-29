@@ -734,6 +734,8 @@ struct MarkupCanvas: View {
     @State private var dragAction: DragAction?
     @State private var hoveredBox: ImageMark?
     @State private var activeSide: BoxSide?
+    private let connectionOffset: CGFloat = 20
+    private let connectionButtonRadius: CGFloat = 11
 
     var body: some View {
         GeometryReader { layout in
@@ -754,8 +756,9 @@ struct MarkupCanvas: View {
                     guard activeSide == nil else { return }
                     switch phase {
                     case .active(let point):
+                        let reach = connectionOffset + connectionButtonRadius
                         hoveredBox = session.marks.last { mark in
-                            mark.kind == .rectangle && mark.rect(in: size).insetBy(dx: -24, dy: -24).contains(point)
+                            mark.kind == .rectangle && mark.rect(in: size).insetBy(dx: -reach, dy: -reach).contains(point)
                         }
                     case .ended:
                         hoveredBox = nil
@@ -874,7 +877,7 @@ struct MarkupCanvas: View {
             Button { activeSide = side } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 11, weight: .semibold))
-                    .frame(width: 22, height: 22)
+                    .frame(width: connectionButtonRadius * 2, height: connectionButtonRadius * 2)
                     .foregroundStyle(.white)
                     .background(CaptureTheme.accent, in: Circle())
                     .contentShape(Circle())
@@ -896,9 +899,11 @@ struct MarkupCanvas: View {
     private func connectionButtonPosition(for side: BoxSide, rect: CGRect, canvas: CGSize) -> CGPoint {
         let anchor = side.midpoint(of: rect)
         func offset(_ coordinate: CGFloat, toward: CGFloat, length: CGFloat) -> CGFloat {
-            let outside = coordinate + toward * 20
-            let position = (11...max(11, length - 11)).contains(outside) ? outside : coordinate - toward * 20
-            return min(max(11, position), max(11, length - 11))
+            let limit = max(connectionButtonRadius, length - connectionButtonRadius)
+            let outside = coordinate + toward * connectionOffset
+            let position = (connectionButtonRadius...limit).contains(outside)
+                ? outside : coordinate - toward * connectionOffset
+            return min(max(connectionButtonRadius, position), limit)
         }
         switch side {
         case .top: return CGPoint(x: anchor.x, y: offset(anchor.y, toward: -1, length: canvas.height))
