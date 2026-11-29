@@ -1,11 +1,14 @@
 const productOrigin = "https://framecapture.rbrain.ai";
-const mainProductURL = "https://rbrain.ai/framecapture";
+const mainProductURL = "https://rbrain.ai/rcapture";
+const rbugPageURL = "https://rbrain.ai/rbug";
+const slackInstall = "https://rbug.rbrain.ai/slack/add";
 const catalogOrigin = "https://apps.rbrain.ai/catalog";
 const rbugSource = "https://github.com/ramybarsoum/rBug";
 const rbugDownload = rbugSource + "/releases/latest/download/rbug.tgz";
 const rbrainIcon = "https://rbrain.ai/favicon.svg";
 const source = "https://github.com/ramybarsoum/rCapture";
 const captureIcon = productOrigin + "/rcapture-icon.png";
+const rbugIcon = productOrigin + "/rbug-icon.png";
 const productIcons = {
     "/rcapture-icon.png": "branding/rCapture-mark-v1.png",
     "/icon.png": "branding/rCapture-mark-v1.png",
@@ -114,6 +117,12 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 .app-glimpse figure{margin:18px 0 0;animation:reveal .4s ease-out both}
 .app-glimpse img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:15px;box-shadow:0 16px 46px #1512251c}
 .app-glimpse figcaption{font-size:13px;color:var(--mute);margin-top:10px}
+.report-preview{background:var(--field);border:1px solid var(--line);padding:clamp(16px,3vw,25px);transform:rotate(-2deg);display:grid;gap:12px}
+.report-preview .release-meta{margin:0}
+.report-preview strong{font-size:clamp(16px,2.45vw,27px);line-height:1.12}
+.report-outcome{border-top:1px solid var(--line);padding-top:9px;font-size:13px;color:var(--mute)}
+.report-outcome b{color:var(--ink);display:block}
+.setup code{overflow-wrap:anywhere}
 .demo-tip{position:absolute;right:1%;top:8%;font:italic clamp(16px,1.9vw,27px)/1 var(--serif);rotate:8deg;color:var(--ink);z-index:1;background:var(--page);padding:4px 8px;border-radius:12px}
 .mode-index{border-block:1px solid var(--line)}
 .mode-index .shortcuts{justify-items:center}
@@ -160,20 +169,24 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 }
 `;
 
-function document(title, description, body, catalog = false, productURL = productOrigin) {
-    const icon = catalog ? rbrainIcon : captureIcon;
+function document(title, description, body, { catalog = false, name = "rCapture", icon = captureIcon, repository = source, canonical = mainProductURL } = {}) {
+    if (catalog) {
+        icon = rbrainIcon;
+        canonical = catalogOrigin;
+    }
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="description" content="${description}">
+<link rel="canonical" href="${canonical}">
 <link rel="icon" href="${icon}" type="${catalog ? "image/svg+xml" : "image/png"}">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@1&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
 <style>${styles}</style></head>
 <body><header><nav class="wrap" aria-label="Main">
-<a class="brand" href="${catalog ? catalogOrigin : productURL}"><img src="${icon}" alt="">${catalog ? "rBrain Apps" : "rCapture"}</a>
-<div class="navlinks">${catalog ? "" : '<a class="nav-pill" href="#setup">Setup</a>'}<a href="${catalog ? productOrigin : catalogOrigin}">${catalog ? "rCapture" : "App catalog"}</a><a href="https://rbrain.ai/">rBrain</a></div>
+<a class="brand" href="https://rbrain.ai/"><img src="${icon}" alt="">${catalog ? "rBrain Apps" : name}</a>
+<div class="navlinks">${catalog ? "" : '<a class="nav-pill" href="#setup">Setup</a>'}${catalog ? `<a href="${mainProductURL}">rCapture</a><a href="${rbugPageURL}">rBug</a>` : `<a href="${catalogOrigin}">Go to Apps</a>`}</div>
 </nav></header><main>${body}</main><footer><div class="wrap footer-content">
-${catalog ? '<a href="https://rbrain.ai/">rBrain</a>' : `<span>rCapture by <a href="https://rbrain.ai/">rBrain</a></span><a href="${source}/blob/main/LICENSE">MIT license</a>`}
+${catalog ? '<a href="https://rbrain.ai/">rBrain</a>' : `<span>${name} by <a href="https://rbrain.ai/">rBrain</a></span><a href="${repository}/blob/main/LICENSE">MIT license</a>`}
 </div></footer></body></html>`;
 }
 
@@ -185,7 +198,7 @@ function releaseActions(ready) {
 <p class="release-status">The source code on GitHub requires Xcode to build. The Mac installer is awaiting Apple notarization.</p>`;
 }
 
-function product(ready, productURL) {
+function product(ready) {
     return document("rCapture | Screenshots, text, and markup for Mac",
         "Capture screenshots, mark them up, and copy text from images on your Mac. Free and open source.",
         `<section class="hero">
@@ -248,7 +261,44 @@ function product(ready, productURL) {
 <details><summary>Why did the Mac screenshot tool open?</summary><p>macOS and rCapture use the same keys for full and area screenshots. Follow the shortcut steps above to give those keys to rCapture. Keep it running to use them.</p></details>
 <details><summary>Can I inspect or build the source?</summary><p>Yes. rCapture is MIT-licensed. The repository includes local build instructions and optional self-hosted sharing setup.</p></details>
 </div></div></section>
-<section class="closing"><div class="wrap"><h2>Ready for your next <em>screenshot.</em></h2>${releaseActions(ready)}</div></section>`, false, productURL);
+<section class="closing"><div class="wrap"><h2>Ready for your next <em>screenshot.</em></h2>${releaseActions(ready)}</div></section>`);
+}
+
+function bugActions() {
+    return `<div class="actions"><a class="button primary" href="${slackInstall}">Add to Slack</a>
+<a class="button secondary" href="${rbugDownload}">Download npm package</a></div>
+<p class="release-meta">Open source · Node.js 20 or later</p>`;
+}
+
+function bugProduct() {
+    return document("rBug | Bug reports for Slack and Linear",
+        "Add a bug report button to your app. Send screenshots to Linear and follow up in Slack.",
+        `<section class="hero"><h1>Meet <mark>rBug</mark></h1>
+<div class="hero-layout">
+<div class="hero-intro"><strong>Give every bug report a place to go.</strong>
+<p class="lede">Let users report a bug from inside your app. rBug sends the details and screenshot to Linear and starts a Slack thread for the team.</p></div>
+<figure class="stage" aria-label="Example of a bug report and its destinations">
+<div class="demo-art report-preview">
+<p class="caption">Example bug report</p>
+<strong>Export button stays disabled after editing</strong>
+<div class="report-outcome"><b>Linear issue</b>Description and screenshot ready for triage</div>
+<div class="report-outcome"><b>Slack thread</b>One place for the team to follow up</div>
+</div></figure>
+<div class="hero-action">${bugActions()}</div></div></section>
+<div class="mode-index"><div class="wrap shortcuts"><a href="#workflow">Reporting workflow</a><a href="#setup">Set up rBug</a><a href="${rbugSource}">Source on GitHub</a></div></div>
+<section class="story" id="workflow"><div class="wrap story-grid">
+<div><h2>From report <em>to resolution.</em></h2><p>Keep the report, the work item, and the conversation connected as your team investigates.</p></div>
+<dl class="story-list">
+<div><dt>Report from inside the app</dt><dd>Users describe what went wrong and can attach a screenshot.</dd></div>
+<div><dt>Track the fix in Linear</dt><dd>rBug creates an issue in the team you choose during setup.</dd></div>
+<div><dt>Follow up in Slack</dt><dd>Discuss the report in its own thread and use a Linear webhook to send status changes back to it.</dd></div>
+</dl></div></section>
+<section class="story setup" id="setup"><div class="wrap"><h2>Connect your app.</h2>
+<ol class="steps"><li class="card"><h3>Install the package</h3><p>Download the npm package and run <code>npm install /path/to/rbug.tgz</code> in your app project.</p></li>
+<li class="card"><h3>Pick your destinations</h3><p>Run <code>npx rbug setup --slack-oauth</code> to connect a Slack channel and a Linear team. Add <code>--next</code> for Next.js App Router.</p></li>
+<li class="card"><h3>Add the Report bug button</h3><p>Connect rBug to your app’s sign-in and mount the reporting UI. <a href="${rbugSource}#run-onboarding">Read the setup guide</a>.</p></li></ol></div></section>
+<section class="closing"><div class="wrap"><h2>Ready for your first <em>bug report.</em></h2>${bugActions()}</div></section>`,
+        { name: "rBug", icon: rbugIcon, repository: rbugSource, canonical: rbugPageURL });
 }
 
 function catalog(ready) {
@@ -261,13 +311,13 @@ function catalog(ready) {
 <div class="actions"><a class="button primary" href="https://rbrain.ai/download/mac">Download for Mac ↓</a></div>
 <p class="release-meta">Apple Silicon</p>
 </article><article class="card">
-<div class="card-heading"><img src="${captureIcon}" alt=""><h2><a href="${productOrigin}">rCapture</a></h2></div>
+<div class="card-heading"><img src="${captureIcon}" alt=""><h2><a href="${mainProductURL}">rCapture</a></h2></div>
 <p>Screenshots, on-device text capture, and markup for Mac.</p>${releaseActions(ready)}</article>
 <article class="card">
-<div class="card-heading"><img src="${productOrigin}/rbug-icon.png" alt=""><h2>rBug</h2></div>
+<div class="card-heading"><img src="${productOrigin}/rbug-icon.png" alt=""><h2><a href="${rbugPageURL}">rBug</a></h2></div>
 <p>A bug report button for web apps. Capture a screenshot, file an issue in Linear, and follow the report in Slack.</p>
-<div class="actions"><a class="button primary" href="${rbugDownload}">Download npm package</a><a class="button secondary" href="${rbugSource}#install">Install guide</a></div>
-</article></section></div>`, true);
+<div class="actions"><a class="button primary" href="${rbugDownload}">Download npm package</a><a class="button secondary" href="${rbugSource}#install">Install guide</a><a class="button secondary" href="${slackInstall}">Add to Slack</a></div>
+</article></section></div>`, { catalog: true });
 }
 
 export default {
@@ -308,10 +358,11 @@ export default {
             return new Response(head ? null : object.body, { headers });
         }
         const isCatalog = ["/catalog", "/catalog/"].includes(pathname) && (hostname === "apps.rbrain.ai" || productHost);
-        const isMainProduct = hostname === "rbrain.ai" && ["/framecapture", "/framecapture/"].includes(pathname);
-        if (!isCatalog && !isMainProduct && (!productHost || pathname !== "/")) return new Response("Not found", { status: 404 });
-        const ready = Boolean(await env.DOWNLOADS.head(installer));
-        return new Response(head ? null : isCatalog ? catalog(ready) : product(ready, isMainProduct ? mainProductURL : productOrigin), {
+        const isMainProduct = hostname === "rbrain.ai" && ["/rcapture", "/rcapture/", "/framecapture", "/framecapture/"].includes(pathname);
+        const isBugProduct = hostname === "rbrain.ai" && ["/rbug", "/rbug/"].includes(pathname);
+        if (!isCatalog && !isMainProduct && !isBugProduct && (!productHost || pathname !== "/")) return new Response("Not found", { status: 404 });
+        const ready = !isBugProduct && Boolean(await env.DOWNLOADS.head(installer));
+        return new Response(head ? null : isCatalog ? catalog(ready) : isBugProduct ? bugProduct() : product(ready), {
             headers: {
                 "content-type": "text/html; charset=utf-8",
                 "cache-control": "public, max-age=60",

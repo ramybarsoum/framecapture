@@ -86,12 +86,12 @@ test("software update feed and immutable archives are served only on the product
 });
 
 test("RBrain serves the product subpage without claiming sibling or homepage paths", async () => {
-    for (const path of ["/framecapture", "/framecapture/"]) {
+    for (const path of ["/rcapture", "/rcapture/", "/framecapture", "/framecapture/"]) {
         const page = await request("https://rbrain.ai" + path);
         assert.equal(page.status, 200);
         const html = await page.text();
         assert.match(html, /Meet <mark>rCapture<\/mark>/);
-        assert.match(html, /href="https:\/\/rbrain\.ai\/framecapture"/);
+        assert.match(html, /rel="canonical" href="https:\/\/rbrain\.ai\/rcapture"/);
         assert.match(html, /src="https:\/\/framecapture\.rbrain\.ai\/media\//);
     }
     for (const path of ["/", "/framecapture-other", "/framecapture/download", "/updates/appcast.xml"]) {
@@ -106,7 +106,7 @@ test("the catalog uses RBrain branding and links to the rBug package and install
     assert.match(html, /<img src="https:\/\/rbrain\.ai\/favicon\.svg" alt="">rBrain Apps/);
     assert.match(response.headers.get("content-security-policy"), /img-src[^;]+https:\/\/rbrain\.ai/);
     assert.match(html, /github\.com\/ramybarsoum\/rCapture/);
-    assert.match(html, /<img src="https:\/\/framecapture\.rbrain\.ai\/rbug-icon\.png" alt=""><h2>rBug<\/h2>/);
+    assert.match(html, /<img src="https:\/\/framecapture\.rbrain\.ai\/rbug-icon\.png" alt=""><h2><a href="https:\/\/rbrain\.ai\/rbug">rBug<\/a><\/h2>/);
     assert.match(html, /href="https:\/\/github\.com\/ramybarsoum\/rBug\/releases\/latest\/download\/rbug\.tgz">Download npm package/);
     assert.match(html, /href="https:\/\/github\.com\/ramybarsoum\/rBug#install">Install guide/);
     assert.doesNotMatch(html, /Release pending/);
