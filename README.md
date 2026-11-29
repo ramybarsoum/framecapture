@@ -1,4 +1,4 @@
-# FrameCapture
+# rCapture
 
 A local-first screenshot, text capture, and markup app for macOS 14 or later.
 
@@ -14,20 +14,20 @@ A local-first screenshot, text capture, and markup app for macOS 14 or later.
 | Command-Shift-3 | Full screenshot |
 | Command-Shift-4 | Custom screenshot |
 
-For screenshot and text shortcuts, enable FrameCapture once under
+For screenshot and text shortcuts, enable the app once under
 System Settings → Privacy & Security → Screen & System Audio Recording, then
-quit and reopen it. If FrameCapture is missing, use the + button to add it from
+quit and reopen it. If the app is missing, use the + button to add it from
 Applications. Window capture uses Apple’s window picker.
 
-FrameCapture must be running to use the shortcuts. macOS assigns 3 and 4 to its
+rCapture must be running to use the shortcuts. macOS assigns 3 and 4 to its
 own screenshot tools by default. To use FrameCapture's bindings, disable those
 two entries under System Settings → Keyboard → Keyboard Shortcuts → Screenshots.
 
 ## Install on a Mac
 
-The [FrameCapture site](https://framecapture.rbrain.ai/) shows the current
+The [rCapture site](https://framecapture.rbrain.ai/) shows the current
 installer status. When the Mac installer is available, open the downloaded
-`FrameCapture.dmg` and drag FrameCapture to Applications. A GitHub source ZIP
+`FrameCapture.dmg` and drag the app to Applications. The current installer lists it as FrameCapture. A GitHub source ZIP
 contains code that requires the build steps below.
 
 ## Build locally
@@ -61,7 +61,7 @@ link can view a published capture until its owner revokes the link.
 The product pages are in `site/`. Run both Worker contract suites with
 `node --test site/worker.test.mjs cloud/worker.test.mjs`.
 
-FrameCapture is MIT-licensed. The bundled Inter and Plus Jakarta Sans fonts are
+rCapture is MIT-licensed. The bundled Inter and Plus Jakarta Sans fonts are
 provided under their respective SIL Open Font License files in `assets/fonts`.
 
 ## Release updates

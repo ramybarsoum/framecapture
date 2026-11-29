@@ -53,7 +53,7 @@ struct FrameCaptureApp: App {
 
     var body: some Scene {
         @Bindable var model = delegate.model
-        Window("FrameCapture", id: "library") {
+        Window("rCapture", id: "library") {
             LibraryView(model: model)
                 .font(CaptureTheme.body)
                 .tint(CaptureTheme.accent)
@@ -71,7 +71,7 @@ struct FrameCaptureApp: App {
             }
         }
 
-        MenuBarExtra("FrameCapture", systemImage: "viewfinder") {
+        MenuBarExtra("rCapture", systemImage: "viewfinder") {
             CaptureMenu(model: model)
         }
 
@@ -505,7 +505,7 @@ private struct LibraryView: View {
             .defaultFocus($libraryDetailFocused, true)
         }
         .background(CaptureTheme.background)
-        .navigationTitle("FrameCapture")
+        .navigationTitle("rCapture")
         .toolbar {
             if let mode = model.activeMode {
                 ProgressView().controlSize(.small).accessibilityLabel("Capturing \(mode.rawValue)")
@@ -517,7 +517,7 @@ private struct LibraryView: View {
             model.openLibrary = { action(id: "library") }
         }
         .task { model.refresh() }
-        .alert("FrameCapture", isPresented: Binding(
+        .alert("rCapture", isPresented: Binding(
             get: { model.failure != nil },
             set: { if !$0 { model.failure = nil } }
         )) {

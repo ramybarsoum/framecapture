@@ -2,7 +2,7 @@ const productOrigin = "https://framecapture.rbrain.ai";
 const mainProductURL = "https://rbrain.ai/framecapture";
 const catalogOrigin = "https://apps.rbrain.ai/catalog";
 const rbrainIcon = "https://rbrain.ai/favicon.svg";
-const source = "https://github.com/ramybarsoum/framecapture";
+const source = "https://github.com/ramybarsoum/rCapture";
 const image = "FrameCapture-icon.png";
 const installer = "FrameCapture.dmg";
 const demoImages = {
@@ -163,10 +163,10 @@ function document(title, description, body, catalog = false, productURL = produc
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
 <style>${styles}</style></head>
 <body><header><nav class="wrap" aria-label="Main">
-<a class="brand" href="${catalog ? catalogOrigin : productURL}"><img src="${icon}" alt="">${catalog ? "RBrain Apps" : "FrameCapture"}</a>
-<div class="navlinks">${catalog ? "" : '<a class="nav-pill" href="#setup">Setup</a>'}<a href="${catalog ? productOrigin : catalogOrigin}">${catalog ? "FrameCapture" : "App catalog"}</a><a href="https://rbrain.ai/">RBrain</a></div>
+<a class="brand" href="${catalog ? catalogOrigin : productURL}"><img src="${icon}" alt="">${catalog ? "rBrain Apps" : "rCapture"}</a>
+<div class="navlinks">${catalog ? "" : '<a class="nav-pill" href="#setup">Setup</a>'}<a href="${catalog ? productOrigin : catalogOrigin}">${catalog ? "rCapture" : "App catalog"}</a><a href="https://rbrain.ai/">rBrain</a></div>
 </nav></header><main>${body}</main><footer><div class="wrap footer-content">
-${catalog ? '<a href="https://rbrain.ai/">RBrain</a>' : `<span>FrameCapture by <a href="https://rbrain.ai/">RBrain</a></span><a href="${source}/blob/main/LICENSE">MIT license</a>`}
+${catalog ? '<a href="https://rbrain.ai/">rBrain</a>' : `<span>rCapture by <a href="https://rbrain.ai/">rBrain</a></span><a href="${source}/blob/main/LICENSE">MIT license</a>`}
 </div></footer></body></html>`;
 }
 
@@ -179,23 +179,23 @@ function releaseActions(ready) {
 }
 
 function product(ready, productURL) {
-    return document("FrameCapture | Screenshots, text, and markup for Mac",
+    return document("rCapture | Screenshots, text, and markup for Mac",
         "Capture screenshots, mark them up, and copy text from images on your Mac. Free and open source.",
         `<section class="hero">
-<h1>Meet <mark>FrameCapture</mark></h1>
+<h1>Meet <mark>rCapture</mark></h1>
 <fieldset class="demo">
-<legend class="visually-hidden">Try the FrameCapture demo</legend>
+<legend class="visually-hidden">Try the rCapture demo</legend>
 <input type="radio" name="demo" id="demo-capture"><label for="demo-capture">Capture</label>
 <input type="radio" name="demo" id="demo-markup" checked><label for="demo-markup">Markup</label>
 <input type="radio" name="demo" id="demo-text"><label for="demo-text">Copy text</label>
 <div class="hero-layout">
 <div class="hero-intro"><strong>Everything on your screen, ready to use.</strong>
-<p class="lede">Grab an area, point out a detail, or copy a line you can’t select. FrameCapture is a free Mac app that keeps your captures on your device.</p></div>
+<p class="lede">Grab an area, point out a detail, or copy a line you can’t select. rCapture is a free Mac app that keeps your captures on your device.</p></div>
 <figure class="stage" aria-label="Capture, markup and text results">
 <span class="demo-tip" aria-hidden="true">try the modes ↖</span>
 <div class="demo-art">
 <div class="demo-panel capture-demo"><img src="${productOrigin}/media/design-review-capture.webp" width="1080" height="650" alt="Original image of a design review note"><span class="demo-caption">Select an area</span></div>
-<div class="demo-panel markup-demo"><img src="${productOrigin}/media/design-review-markup.webp" width="1080" height="650" alt="FrameCapture export with Friday at 10:30 boxed and a Confirm this time label"><span class="demo-caption">Ready for review</span></div>
+<div class="demo-panel markup-demo"><img src="${productOrigin}/media/design-review-markup.webp" width="1080" height="650" alt="rCapture export with Friday at 10:30 boxed and a Confirm this time label"><span class="demo-caption">Ready for review</span></div>
 <div class="demo-panel text-demo"><small class="eyebrow">Recognized text</small><p>Friday, 10:30 AM</p><span class="demo-caption">Copied to clipboard</span></div>
 </div></figure>
 <div class="hero-action"><p class="eyebrow">Free and open source</p>${releaseActions(ready)}</div>
@@ -206,7 +206,7 @@ function product(ready, productURL) {
 <a class="shortcut" href="#capture"><kbd>⌘⇧4</kbd> Select an area</a></div></div>
 <section class="story" id="capture"><div class="wrap story-grid">
 <div><p class="eyebrow">Screenshots and recordings</p><h2>Take the shot.<em>Keep the detail.</em></h2>
-<p>Use the full-screen shortcut when context matters. Drag out an area when you need one detail. Either way, FrameCapture opens the saved image so you can get straight to editing.</p></div>
+<p>Use the full-screen shortcut when context matters. Drag out an area when you need one detail. Either way, rCapture opens the saved image so you can get straight to editing.</p></div>
 <dl class="story-list"><div><dt>Area, display, or window</dt><dd>Use a shortcut for the first two, or choose Window from the menu to isolate an app.</dd></div>
 <div><dt>Timer and screen recording</dt><dd>Give yourself time to open a menu, or record a walkthrough. Microphone and system audio are optional.</dd></div>
 <div><dt>Local capture library</dt><dd>Find an earlier capture, inspect it at actual size, or pin it above other windows for reference.</dd></div></dl>
@@ -217,42 +217,42 @@ function product(ready, productURL) {
 <dl class="story-list"><div><dt>Guide someone’s eye</dt><dd>Draw a box or line around the part that needs attention. Use redaction to cover sensitive details in the exported copy.</dd></div>
 <div><dt>Type right on the image</dt><dd>Place and move labels, then adjust their font, size, color, or background. Edit or undo an annotation before you save.</dd></div>
 <div><dt>Save a copy and paste</dt><dd>Keep the original. Save Copy produces a new image and puts it on the clipboard when automatic copying is enabled.</dd></div></dl>
-</div><div class="wrap"><details class="app-glimpse"><summary>See the FrameCapture window</summary>
-<figure><img src="${productOrigin}/media/framecapture-markup-window.webp" width="828" height="559" loading="lazy" alt="FrameCapture on macOS with its capture library, inline markup toolbar, and the design review sample open">
-<figcaption>FrameCapture with the inline markup tools open on the sample shown above.</figcaption></figure>
+</div><div class="wrap"><details class="app-glimpse"><summary>See the rCapture window</summary>
+<figure><img src="${productOrigin}/media/framecapture-markup-window.webp" width="828" height="559" loading="lazy" alt="rCapture on macOS with its capture library, inline markup toolbar, and the design review sample open">
+<figcaption>rCapture with the inline markup tools open on the sample shown above.</figcaption></figure>
 </details></div></section>
 <section class="story" id="text-capture"><div class="wrap story-grid">
 <div><p class="eyebrow">On-device text recognition</p><h2>See the words.<em>Use the words.</em></h2>
 <p>Copy a line from a screenshot, a scanned page, a slide, or a paused video. On-device recognition turns visible text into something you can edit and paste.</p></div>
 <dl class="story-list"><div><dt>1. Press <kbd>⌘⇧2</kbd></dt><dd>Start Text Capture from your keyboard and drag around the words you want.</dd></div>
 <div><dt>2. Look for feedback</dt><dd>A thumbs-up confirms the copy, a thumbs-down means no text was copied, and an X marks a canceled selection.</dd></div>
-<div><dt>3. Paste with <kbd>⌘V</kbd></dt><dd>FrameCapture returns focus to the app you were using. Paste into a note, email, or document.</dd></div></dl>
+<div><dt>3. Paste with <kbd>⌘V</kbd></dt><dd>rCapture returns focus to the app you were using. Paste into a note, email, or document.</dd></div></dl>
 </div></section>
 <section class="story setup" id="setup"><div class="wrap">
 <p class="eyebrow">Get started</p><h2>Set up once. Capture anytime.</h2>
-<ol class="steps"><li class="card"><h3>Install the Mac app</h3><p>Open the disk image and drag FrameCapture into Applications. It runs on Apple Silicon and Intel Macs with macOS 14 or later.</p></li>
-<li class="card"><h3>Allow screen capture</h3><p>Enable FrameCapture under Privacy &amp; Security → Screen &amp; System Audio Recording, then quit and reopen the app.</p></li>
-<li class="card"><h3>Give FrameCapture the keys</h3><p>In Keyboard → Keyboard Shortcuts → Screenshots, disable the two macOS shortcuts using ⌘⇧3 and ⌘⇧4. Then reopen FrameCapture.</p></li></ol>
+<ol class="steps"><li class="card"><h3>Install the Mac app</h3><p>Open the disk image and drag the app into Applications. The current installer lists it as FrameCapture. It runs on Apple Silicon and Intel Macs with macOS 14 or later.</p></li>
+<li class="card"><h3>Allow screen capture</h3><p>Enable rCapture under Privacy &amp; Security → Screen &amp; System Audio Recording, then quit and reopen the app.</p></li>
+<li class="card"><h3>Give rCapture the keys</h3><p>In Keyboard → Keyboard Shortcuts → Screenshots, disable the two macOS shortcuts using ⌘⇧3 and ⌘⇧4. Then reopen rCapture.</p></li></ol>
 </div></section>
 <section class="story" id="faq"><div class="wrap"><div class="faq">
 <h2>Good to know.</h2>
-<details><summary>Where do my captures go?</summary><p>Screen captures are stored in FrameCapture’s local library. Capture, editing, and text recognition work without an account. Sharing through a link is optional and uses a server you configure.</p></details>
+<details><summary>Where do my captures go?</summary><p>Screen captures are stored in rCapture’s local library. Capture, editing, and text recognition work without an account. Sharing through a link is optional and uses a server you configure.</p></details>
 <details><summary>Can I use it without an internet connection?</summary><p>Yes. Once installed, screenshots, markup, and text recognition run on the Mac.</p></details>
-<details><summary>Why did the Mac screenshot tool open?</summary><p>macOS and FrameCapture use the same keys for full and area screenshots. Follow the shortcut steps above to give those keys to FrameCapture. Keep it running to use them.</p></details>
-<details><summary>Can I inspect or build the source?</summary><p>Yes. FrameCapture is MIT-licensed. The repository includes local build instructions and optional self-hosted sharing setup.</p></details>
+<details><summary>Why did the Mac screenshot tool open?</summary><p>macOS and rCapture use the same keys for full and area screenshots. Follow the shortcut steps above to give those keys to rCapture. Keep it running to use them.</p></details>
+<details><summary>Can I inspect or build the source?</summary><p>Yes. rCapture is MIT-licensed. The repository includes local build instructions and optional self-hosted sharing setup.</p></details>
 </div></div></section>
 <section class="closing"><div class="wrap"><h2>Ready for your next <em>screenshot.</em></h2>${releaseActions(ready)}</div></section>`, false, productURL);
 }
 
 function catalog(ready) {
-    return document("RBrain Apps | Mac apps and source code", "Mac apps and source code from RBrain.",
-        `<div class="wrap"><section class="catalog-intro"><h1>RBrain <em>Apps.</em></h1>
+    return document("rBrain Apps | Mac apps and source code", "Mac apps and source code from rBrain.",
+        `<div class="wrap"><section class="catalog-intro"><h1>rBrain <em>Apps.</em></h1>
 <p class="lede">Download our apps and explore their source code.</p></section>
-<section class="catalog-grid" aria-label="RBrain apps"><article class="card">
-<div class="card-heading"><img src="${productOrigin}/icon.png" alt=""><h2><a href="${productOrigin}">FrameCapture</a></h2></div>
+<section class="catalog-grid" aria-label="rBrain apps"><article class="card">
+<div class="card-heading"><img src="${productOrigin}/icon.png" alt=""><h2><a href="${productOrigin}">rCapture</a></h2></div>
 <p>Screenshots, on-device text capture, and markup for Mac.</p>${releaseActions(ready)}</article>
 <article class="card">
-<div class="card-heading"><h2>Bug-app</h2></div>
+<div class="card-heading"><h2>rBug</h2></div>
 <p>A bug report button for web apps. Capture a screenshot, file an issue in Linear, and follow the report in Slack.</p>
 <div class="actions"><span class="status">Release pending</span></div>
 </article></section></div>`, true);
