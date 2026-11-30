@@ -561,6 +561,7 @@ final class MarkupSession {
         let mark = side.connectedMark(kind, from: box, at: drop)
         if kind == .text {
             self.kind = .text
+            selectedID = mark.id
             draft = TextDraft(mark: mark, index: nil, pixels: pixels)
         } else {
             add(mark)
@@ -785,19 +786,22 @@ struct MarkupCanvas: View {
             let size = layout.size
             drawingSurface(in: size)
                 .overlay(alignment: .topLeading) {
-                    if session.draft == nil, let mark = pending ?? session.selectedMark {
-                        selection(for: mark, in: size)
+                    if session.draft == nil, !choosingDestination {
+                        if let mark = pending ?? session.selectedMark {
+                            selection(for: mark, in: size)
+                        }
+                        if pending == nil, let box = connection?.box ?? hoveredBox ?? session.selectedMark,
+                           box.kind == .rectangle, session.marks.contains(box) {
+                            connectorDots(for: box, in: size)
+                        }
                     }
-                    if pending == nil, !choosingDestination,
-                       let box = connection?.box ?? hoveredBox ?? session.selectedMark,
-                       box.kind == .rectangle, session.marks.contains(box) {
-                        connectorDots(for: box, in: size)
-                    }
+                }
+                .overlay {
                     if choosingDestination, let connection {
                         destinationChoices(for: connection, in: size)
-                    }
-                    if let draft = session.draft {
+                    } else if let draft = session.draft {
                         OnImageTextField(session: session, imageSize: size, pixels: pixels, draft: draft)
+                            .id(draft.mark.id)
                     }
                 }
                 .coordinateSpace(name: "markupCanvas")
@@ -1012,10 +1016,10 @@ struct MarkupCanvas: View {
     }
 
     private func finishConnection(_ kind: MarkKind, from connection: ConnectionDrag) {
-        guard session.marks.contains(connection.box) else { dismissConnection(); return }
-        session.connect(kind, to: connection.box, side: connection.side, at: connection.end, pixels: pixels)
         dismissConnection()
         hoveredBox = nil
+        guard let source = session.marks.first(where: { $0.id == connection.box.id }) else { return }
+        session.connect(kind, to: source, side: connection.side, at: connection.end, pixels: pixels)
     }
 
     private var artwork: some View {

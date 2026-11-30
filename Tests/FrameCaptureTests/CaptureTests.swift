@@ -489,8 +489,13 @@ import Testing
     session.connect(.text, to: box, side: .right, at: drop, pixels: pixels)
     #expect(!session.textBackground)
     #expect(session.draft?.mark.start == drop)
+    #expect(session.selectedID == session.draft?.mark.id)
     session.text = "Review this"
     session.textBackground = true
+    let previewed = try #require(session.finishedMarks.last)
+    #expect(previewed.connectorSource == box.id)
+    #expect(previewed.text == "Review this")
+    #expect(previewed.start == drop)
     session.finishText()
     let comment = try #require(session.marks.last)
     #expect(comment.textBackground)
