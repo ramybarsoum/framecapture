@@ -509,3 +509,27 @@ import Testing
     #expect(MarkupHandle.top.cursor === NSCursor.resizeUpDown)
     #expect(MarkupHandle.bottom.cursor === NSCursor.resizeUpDown)
 }
+
+
+@MainActor @Test func regionSelectionCanRetryAfterWindowCloses() async throws {
+    _ = NSApplication.shared
+    let rect = CGRect(x: 40, y: 40, width: 100, height: 100)
+    func makeWindow() -> RegionWindow {
+        let window = RegionWindow(contentRect: rect, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        return window
+    }
+
+    let interrupted = makeWindow()
+    let closeWindow = Task { @MainActor in interrupted.close() }
+    #expect(await interrupted.selectRegion() == nil)
+    await closeWindow.value
+    #expect(!interrupted.isVisible)
+
+    let retry = makeWindow()
+    let chosen = CGRect(x: 4, y: 6, width: 60, height: 40)
+    let finish = Task { @MainActor in retry.finishSelection(chosen) }
+    #expect(await retry.selectRegion() == chosen)
+    await finish.value
+    #expect(!retry.isVisible)
+}

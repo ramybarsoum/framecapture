@@ -31,7 +31,7 @@ enum StillCapture {
             contentFilter: filter, configuration: configuration(for: filter, cursor: cursor)
         )
         guard mode.usesRegion else { return snapshot }
-        guard let region = RegionSelector.select(on: screen, snapshot: snapshot) else { return nil }
+        guard let region = await RegionSelector.select(on: screen, snapshot: snapshot) else { return nil }
         guard let image = crop(snapshot, to: region, displaySize: screen.frame.size) else {
             throw CaptureFailure.noFrame
         }
@@ -189,8 +189,37 @@ enum CaptureFailure: LocalizedError, Equatable {
     }
 }
 
-private final class RegionWindow: NSWindow {
+final class RegionWindow: NSWindow, NSWindowDelegate {
+    private var pendingSelection: CheckedContinuation<CGRect?, Never>?
+
     override var canBecomeKey: Bool { true }
+
+    func selectRegion() async -> CGRect? {
+        delegate = self
+        defer {
+            delegate = nil
+            close()
+        }
+        return await withCheckedContinuation { continuation in
+            pendingSelection = continuation
+            NSApp.activate()
+            makeKeyAndOrderFront(nil)
+        }
+    }
+
+    func finishSelection(_ region: CGRect?) {
+        let continuation = pendingSelection
+        pendingSelection = nil
+        continuation?.resume(returning: region)
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        finishSelection(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        finishSelection(nil)
+    }
 }
 
 private final class RegionSelector: NSView {
@@ -201,7 +230,7 @@ private final class RegionSelector: NSView {
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
 
-    static func select(on screen: NSScreen, snapshot: CGImage) -> CGRect? {
+    static func select(on screen: NSScreen, snapshot: CGImage) async -> CGRect? {
         let panel = RegionWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false
         panel.level = .screenSaver
@@ -210,15 +239,12 @@ private final class RegionSelector: NSView {
         view.snapshot = NSImage(cgImage: snapshot, size: screen.frame.size)
         panel.contentView = view
         panel.makeFirstResponder(view)
-        NSApp.activate()
-        panel.makeKeyAndOrderFront(nil)
-        NSCursor.crosshair.push()
-        defer {
-            NSCursor.pop()
-            panel.close()
-        }
-        NSApp.runModal(for: panel)
-        return view.selection
+        return await panel.selectRegion()
+    }
+
+    override func resetCursorRects() {
+        super.resetCursorRects()
+        addCursorRect(bounds, cursor: .crosshair)
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -247,12 +273,11 @@ private final class RegionSelector: NSView {
     override func mouseUp(with event: NSEvent) {
         mouseDragged(with: event)
         if let selection, selection.width < 2 || selection.height < 2 { self.selection = nil }
-        NSApp.stopModal()
+        (window as? RegionWindow)?.finishSelection(selection)
     }
 
     override func cancelOperation(_ sender: Any?) {
-        selection = nil
-        NSApp.stopModal()
+        (window as? RegionWindow)?.finishSelection(nil)
     }
 
     private func point(of event: NSEvent) -> CGPoint { convert(event.locationInWindow, from: nil) }
