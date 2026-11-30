@@ -194,6 +194,14 @@ final class RegionWindow: NSWindow, NSWindowDelegate {
 
     override var canBecomeKey: Bool { true }
 
+    override func sendEvent(_ event: NSEvent) {
+        if pendingSelection != nil, event.type == .keyDown, event.charactersIgnoringModifiers == "\u{1B}" {
+            finishSelection(nil)
+            return
+        }
+        super.sendEvent(event)
+    }
+
     func selectRegion() async -> CGRect? {
         delegate = self
         defer {

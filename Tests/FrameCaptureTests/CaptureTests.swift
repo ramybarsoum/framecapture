@@ -533,3 +533,27 @@ import Testing
     await finish.value
     #expect(!retry.isVisible)
 }
+
+
+@MainActor @Test func escapeCancelsRegionSelectionBeforeAnotherAttempt() async throws {
+    _ = NSApplication.shared
+    let frame = CGRect(x: 40, y: 40, width: 100, height: 100)
+    let region = CGRect(x: 4, y: 6, width: 60, height: 40)
+    for cancel in [true, false] {
+        let window = RegionWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let escape = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: window.windowNumber, context: nil, characters: "\u{1B}",
+            charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53
+        ))
+        let input = Task { @MainActor in
+            if cancel { window.sendEvent(escape) }
+            // A later mouse-up must not override the cancellation.
+            window.finishSelection(region)
+        }
+        #expect(await window.selectRegion() == (cancel ? nil : region))
+        await input.value
+        #expect(!window.isVisible)
+    }
+}
