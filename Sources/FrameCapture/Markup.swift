@@ -1065,6 +1065,7 @@ private struct OnImageTextField: View {
     let pixels: CGSize
     let draft: MarkupSession.TextDraft
     @FocusState private var focused: Bool
+    @Namespace private var editorScope
     @State private var dragOrigin: ImageMark?
 
     var body: some View {
@@ -1118,9 +1119,12 @@ private struct OnImageTextField: View {
         .background(draft.mark.textBackground ? draft.mark.textColor.background.color : .clear,
                     in: RoundedRectangle(cornerRadius: 8))
         .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(CaptureTheme.accent).allowsHitTesting(false) }
-        .offset(x: position.x, y: position.y)
-        .task(id: draft.index) {
+        .position(x: position.x + width / 2, y: position.y + height / 2)
+        .defaultFocus($focused, true, priority: .userInitiated)
+        .focusScope(editorScope)
+        .task(id: draft.mark.id) {
             await Task.yield()
+            guard !Task.isCancelled else { return }
             focused = true
         }
     }
