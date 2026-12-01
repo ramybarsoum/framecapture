@@ -24,8 +24,9 @@ enum FrameCaptureEntry {
 @MainActor
 final class CaptureAppDelegate: NSObject, NSApplicationDelegate {
     let model = CaptureModel()
+    let updateReadiness = UpdateReadiness()
     lazy var updates = SPUStandardUpdaterController(
-        startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil
+        startingUpdater: false, updaterDelegate: updateReadiness, userDriverDelegate: nil
     )
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -71,8 +72,21 @@ struct FrameCaptureApp: App {
             }
         }
 
-        MenuBarExtra("rCapture", systemImage: "viewfinder") {
+        MenuBarExtra {
+            if let version = delegate.updateReadiness.version {
+                CheckForUpdatesButton(controller: delegate.updates, title: "Install rCapture \(version)…")
+                    .disabled(model.activeMode != nil)
+                Divider()
+            }
             CaptureMenu(model: model)
+        } label: {
+            if delegate.updateReadiness.version != nil {
+                Image(systemName: "arrow.down.circle.fill")
+                    .accessibilityLabel("rCapture, update ready")
+            } else {
+                Image(systemName: "viewfinder")
+                    .accessibilityLabel("rCapture")
+            }
         }
 
         Settings {

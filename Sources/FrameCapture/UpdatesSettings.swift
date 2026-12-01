@@ -1,12 +1,35 @@
 import Sparkle
 import SwiftUI
 
+@MainActor
+@Observable
+final class UpdateReadiness: NSObject, SPUUpdaterDelegate {
+    private(set) var version: String?
+
+    func updater(
+        _ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
+        immediateInstallationBlock: @escaping () -> Void
+    ) -> Bool {
+        version = item.displayVersionString
+        // Keep Sparkle's normal install-on-quit and reminder behavior.
+        return false
+    }
+
+    func updater(
+        _ updater: SPUUpdater, userDidMake choice: SPUUserUpdateChoice,
+        forUpdate item: SUAppcastItem, state: SPUUserUpdateState
+    ) {
+        if choice == .skip { version = nil }
+    }
+}
+
 struct CheckForUpdatesButton: View {
     let controller: SPUStandardUpdaterController
+    var title = "Check for Updates…"
     @State private var canCheck = false
 
     var body: some View {
-        Button("Check for Updates…") {
+        Button(title) {
             controller.checkForUpdates(nil)
         }
         .disabled(!canCheck)
