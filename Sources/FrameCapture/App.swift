@@ -80,13 +80,8 @@ struct FrameCaptureApp: App {
             }
             CaptureMenu(model: model)
         } label: {
-            if delegate.updateReadiness.version != nil {
-                Image(systemName: "arrow.down.circle.fill")
-                    .accessibilityLabel("rCapture, update ready")
-            } else {
-                Image(systemName: "viewfinder")
-                    .accessibilityLabel("rCapture")
-            }
+            Image(systemName: delegate.updateReadiness.menuBarSymbol)
+                .accessibilityLabel(delegate.updateReadiness.version == nil ? "rCapture" : "rCapture, update ready")
         }
 
         Settings {

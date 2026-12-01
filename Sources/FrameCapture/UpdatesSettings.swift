@@ -6,6 +6,8 @@ import SwiftUI
 final class UpdateReadiness: NSObject, SPUUpdaterDelegate {
     private(set) var version: String?
 
+    var menuBarSymbol: String { version == nil ? "viewfinder" : "arrow.down.circle.fill" }
+
     func updater(
         _ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
         immediateInstallationBlock: @escaping () -> Void
